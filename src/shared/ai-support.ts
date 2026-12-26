@@ -33,14 +33,17 @@ export interface HelpArticle {
   keywords: string
 }
 export interface SupportTurn {
+  access?: import('./assistant-access').AssistantAccess
   role: 'user' | 'assistant'
   text: string
   sources?: HelpArticle[]
 }
 export interface AiSupportState {
+  revision?: number
+  setup?: import('./assistant-setup').AssistantSetupState
   runtime: 'unknown' | 'missing' | 'available' | 'unsupported'
   modelReady: boolean
-  busy: 'checking' | 'download' | 'answer' | 'remove' | null
+  busy: 'checking' | 'download' | 'answer' | 'remove' | 'setup' | null
   message: string
   error?: string
   emailError?: string

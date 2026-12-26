@@ -1,4 +1,5 @@
 import { normalizePhone, phoneLabel } from '../../../../domain/phone'
+import { withDiagnostic } from '../../../../shared/diagnostics'
 import { dobLabel } from '../../lib/data'
 import { useEffect, useRef, useState } from 'react'
 import './CreateMemberForm.css'
@@ -144,7 +145,11 @@ export default function CreateMemberForm({
         setSuccess('')
         try {
           if (onCheckout) {
-            await onCheckout(draft, requestId.current)
+            await withDiagnostic(
+              'memberCreation.prepareCheckout',
+              () => onCheckout(draft, requestId.current),
+              requestId.current,
+            )
             return
           }
           const result = await creator.create(draft, requestId.current)

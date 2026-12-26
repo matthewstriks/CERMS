@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Star } from 'lucide-react'
 import type { CatalogProduct, CatalogCategory, CatalogRecord } from '../../../../domain/catalog'
@@ -163,9 +164,11 @@ export default function PosCatalog({
       return value
     }
   }, [client])
+  const catalogPage = useListPage(rows, JSON.stringify([search, category]))
+  const favoritePage = useListPage(favorites, 'favorites')
   const groups = useMemo(() => {
     const grouped = new Map<string, Product[]>()
-    for (const row of rows) {
+    for (const row of catalogPage.rows) {
       const values = grouped.get(row.data.cat) ?? []
       values.push(row)
       grouped.set(row.data.cat, values)
@@ -179,7 +182,7 @@ export default function PosCatalog({
       .sort((a, b) =>
         (a.data?.name ?? 'Uncategorized').localeCompare(b.data?.name ?? 'Uncategorized'),
       )
-  }, [rows, categories])
+  }, [catalogPage.rows, categories])
   return (
     <>
       <section className="pos-favorites" aria-label="Favorites">
@@ -189,7 +192,7 @@ export default function PosCatalog({
         </h2>
         {favorites.length ? (
           <div className="pos-product-grid">
-            {favorites.map((product) => (
+            {favoritePage.rows.map((product) => (
               <ProductTile
                 key={product.id}
                 product={product}
@@ -202,6 +205,7 @@ export default function PosCatalog({
         ) : (
           <p className="muted">Mark products as Favorite in Products to show them here.</p>
         )}
+        <ListPagination page={favoritePage} label="favorite products" disabled={disabled} />
       </section>
       <div className="pos-category-list">
         {groups.map((group) => (
@@ -218,6 +222,7 @@ export default function PosCatalog({
           />
         ))}
       </div>
+      <ListPagination page={catalogPage} label="POS catalog" disabled={disabled} />
     </>
   )
 }

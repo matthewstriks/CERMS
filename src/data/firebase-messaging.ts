@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import { onAuthStateChanged } from 'firebase/auth'
 import {
   collection,
@@ -48,7 +50,7 @@ const chat = (s: { id: string; data(): DocumentData }): StaffChat => {
     ),
   } as StaffChat
 }
-export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   const { auth } = getFirebaseServices(),
     db = getLiveDatabase()
   const path = `system/${reader.club}/staffChats`,
@@ -82,6 +84,7 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
       throw Object.assign(
         new Error(p.error?.message || 'Message request not confirmed. Retry the same request.'),
         {
+          code: p.error?.status,
           definitive: [
             'INVALID_ARGUMENT',
             'PERMISSION_DENIED',
@@ -184,7 +187,7 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
       trim(0)
     }
   }
-  return {
+  return instrumentOperations('messaging', {
     async directory(): Promise<StaffContact[]> {
       const contacts: StaffContact[] = []
       let cursor: string | null = null
@@ -291,7 +294,7 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
         stopChats?.()
       }
     },
-    subscribeUnreadCount(receive: (count: number) => void, onIncoming?: () => void) {
+    subscribeUnreadCount(receive: (count: number) => void, onIncoming?: () => void, onNewUnread?: () => void) {
       // Watch every conversation, including those beyond the paginated inbox.
       // Read watermarks include outgoing messages, so count incoming documents
       // rather than subtracting sequence numbers.
@@ -306,12 +309,18 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
       let live = false,
         bootstrapped = false
       const knownSequences = new Map<string, number>()
-      const emit = () =>
-        receive(
-          live && [...watches.values()].every((w) => w.count !== null)
-            ? [...watches.values()].reduce((sum, w) => sum + (w.count ?? 0), 0)
-            : 0,
-        )
+      // Desktop banners require an unread message document. Chat summaries alone
+      // may already have been read and are sufficient only for the existing chime.
+      const unreadSequences = new Map<string, number>()
+      let pendingUnread = false
+      const emit = () => {
+        if (!live) pendingUnread = false
+        if (!live || [...watches.values()].some((w) => w.count === null)) return receive(0)
+        const count = [...watches.values()].reduce((sum, w) => sum + (w.count ?? 0), 0)
+        receive(count)
+        if (count && pendingUnread) onNewUnread?.()
+        pendingUnread = false
+      }
       const clear = () => {
         watches.forEach((w) => w.stop())
         watches.clear()
@@ -325,6 +334,7 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
         }
         for (const c of state.rows) {
           const known = knownSequences.get(c.id) ?? (bootstrapped ? 0 : c.lastSequence)
+          if (!unreadSequences.has(c.id)) unreadSequences.set(c.id, known)
           knownSequences.set(c.id, known)
           if (
             bootstrapped &&
@@ -359,6 +369,13 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
             (messages) => {
               if (watches.get(c.id) !== watch) return
               if (messages.status === 'live') {
+                const prior = unreadSequences.get(c.id) ?? c.lastSequence
+                const newest = messages.rows.reduce((last, m) =>
+                  m.senderUid !== reader.uid ? Math.max(last, m.sequence) : last, Math.max(prior, sequence))
+                if (newest > Math.max(prior, sequence)) {
+                  unreadSequences.set(c.id, newest)
+                  pendingUnread = true
+                }
                 const known = knownSequences.get(c.id) ?? c.lastSequence
                 if (messages.rows.some((m) => m.senderUid !== reader.uid && m.sequence > known))
                   onIncoming?.()
@@ -418,6 +435,15 @@ export function createMessaging(reader: Pick<MembershipReader, 'uid' | 'club'>) 
       )
       return { rows: result.docs.map(message).reverse(), more: result.size === 50 }
     },
-  }
+  })
 }
 export type MessagingClient = ReturnType<typeof createMessaging>
+
+export function createMessaging(
+  ...args: Parameters<typeof live_createMessaging>
+): ReturnType<typeof live_createMessaging> {
+  const practice = practiceService('createMessaging', args)
+  return practice === undefined
+    ? live_createMessaging(...args)
+    : (practice as ReturnType<typeof live_createMessaging>)
+}

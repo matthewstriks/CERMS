@@ -18,4 +18,4 @@ Refund receipts reduce net money/product units without counting as new membershi
 
 ## POS History distinction
 
-POS → Sales & payments/History filters apply to the receipts loaded there; load older receipts to extend coverage. Reports & analytics instead loads the applied report source through pagination, with explicit source errors/limits. Neither a partial History list nor the current visible table page is a complete-business total. Investigate a discrepancy using matching dates/time zone, register and original receipt references before changing business records.
+POS → Sales & payments/History filters apply to the receipts loaded there; use Next to load older receipts and extend coverage. Reports & analytics instead loads the applied report source through pagination, with explicit source errors/limits. Neither a partial History list nor the current visible table page is a complete-business total. Investigate a discrepancy using matching dates/time zone, register and original receipt references before changing business records.

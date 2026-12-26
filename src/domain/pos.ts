@@ -161,6 +161,7 @@ export interface SaleReceipt extends Omit<
   discountCents?: number
   kind?: 'refund'
   originalSaleId?: string
+  fingerprint?: string
   originalReceiptNumber?: string
   reason?: string
   members?: OrderMember[]

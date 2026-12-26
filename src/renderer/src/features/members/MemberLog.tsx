@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Member } from '../../../../domain/legacy'
 import type { MembershipReader } from '../../../../data/membership-contracts'
@@ -59,6 +60,7 @@ export default function MemberLog({
   async function load(reset: boolean) {
     if (!logger || loading.current) return
     loading.current = true
+    if (reset) pagination.reset()
     setBusy(true)
     setError('')
     try {
@@ -83,6 +85,7 @@ export default function MemberLog({
   useEffect(() => {
     if (open) void load(true)
   }, [open, revision, logger])
+  const pagination = useListPage(entries, `${reader?.uid}:${reader?.club}:${member.id}:${revision}`)
   async function retryView() {
     if (!logger || !view.current || busy) return
     setBusy(true)
@@ -126,7 +129,7 @@ export default function MemberLog({
       )}
       {busy && <p role="status">Loading activity…</p>}
       <ol className="member-log-events">
-        {entries.map((entry) => (
+        {pagination.rows.map((entry) => (
           <li key={entry.id}>
             <strong>{entry.type === 'member.viewed' ? 'Member viewed by' : entry.type}</strong>{' '}
             {entry.actorName}
@@ -142,28 +145,36 @@ export default function MemberLog({
             </time>
           </li>
         ))}
-        <li>
-          <strong>Member created</strong>
-          <small>
-            {member.createdBy ? `Staff ID: ${member.createdBy}` : 'Creator not recorded'}
-          </small>
-          <time
-            dateTime={
-              member.createdAt === null ? undefined : new Date(member.createdAt).toISOString()
-            }
-          >
-            {member.createdAt === null
-              ? 'Time not recorded'
-              : new Date(member.createdAt).toLocaleString()}
-          </time>
-          <small>From the member’s creation record.</small>
-        </li>
       </ol>
-      {more && (
-        <button disabled={busy} onClick={() => void load(false)}>
-          Load older activity
-        </button>
-      )}
+      <ListPagination
+        page={pagination}
+        label="member activity"
+        more={more}
+        loadMore={() => load(false)}
+        disabled={busy}
+      />
+      <details>
+        <summary>Member creation record</summary>
+        <ul>
+          {' '}
+          <li>
+            <strong>Member created</strong>
+            <small>
+              {member.createdBy ? `Staff ID: ${member.createdBy}` : 'Creator not recorded'}
+            </small>
+            <time
+              dateTime={
+                member.createdAt === null ? undefined : new Date(member.createdAt).toISOString()
+              }
+            >
+              {member.createdAt === null
+                ? 'Time not recorded'
+                : new Date(member.createdAt).toLocaleString()}
+            </time>
+            <small>From the member’s creation record.</small>
+          </li>
+        </ul>
+      </details>
     </details>
   )
 }

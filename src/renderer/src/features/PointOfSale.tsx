@@ -1,4 +1,6 @@
+import { checkTransaction } from '../lib/transaction-recovery'
 import DiscountManager from './pos/DiscountManager'
+import { diagnosticEvent, diagnosticFailure, withDiagnostic } from '../../../shared/diagnostics'
 import DiscountEntry, { type AppliedDiscount } from './pos/DiscountEntry'
 import { requestNotificationSound } from '../lib/notification-audio'
 import RegisterCountDialog from './registers/RegisterCountDialog'
@@ -50,6 +52,7 @@ import { canCreateDevMember } from '../../../shared/dev-member-policy'
 import './pos/Pos.css'
 type Tender = PaymentEntry
 function readDraft(key: string): {
+  blocked?: boolean
   cart: CartLine[]
   discountCode?: string
   customerName: string
@@ -69,6 +72,7 @@ function readDraft(key: string): {
     const d = JSON.parse(localStorage.getItem(key) || 'null')
     if (d?.pending && isPosRequest(posEndpoints.completeSale, JSON.stringify({ data: d.pending })))
       preservedPending = d.pending
+    if (d?.pending && !preservedPending) return {...empty, blocked:true}
     if (
       !d ||
       d.schemaVersion !== 1 ||
@@ -157,10 +161,10 @@ function readDraft(key: string): {
       ),
     }
   } catch {
-    return { ...empty, pending: preservedPending }
+    return { ...empty, pending: preservedPending, blocked: !preservedPending }
   }
 }
-export default function PointOfSale({ historyOnly = false }: { historyOnly?: boolean }) {
+export default function PointOfSale() {
   const { reader } = useMembershipSession()
   const clients = useMemo(
     () =>
@@ -183,10 +187,10 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
     [settings, setSettings] = useState<Settings | null>(null),
     [search, setSearch] = useState(''),
     [category, setCategory] = useState(''),
-    [tab, setTab] = useState(historyOnly ? 'history' : 'sale'),
+    [tab, setTab] = useState('sale'),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [notice, setNotice] = useState(''),
+    [notice, setNotice] = useState(initialDraft.cart.length && !initialDraft.pending ? 'Saved cart restored. Review items and prices before taking payment.' : ''),
     [payments, setPayments] = useState<Tender[]>([]),
     [paying, setPaying] = useState(false),
     [customerName, setCustomerName] = useState(initialDraft.customerName),
@@ -229,7 +233,6 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
   useEffect(() => {
     if (
       !clients ||
-      historyOnly ||
       pending ||
       !orderStarted ||
       !reader ||
@@ -264,7 +267,7 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
     return () => {
       active = false
     }
-  }, [clients, historyOnly, orderStarted, !!pending])
+  }, [clients, orderStarted, !!pending])
   const [catalogLoaded, setCatalogLoaded] = useState(false)
   const [pickingMember, setPickingMember] = useState<{ rentalId?: string } | null>(null)
   const orderMembers = [...existingMembers, ...pendingMembers]
@@ -339,6 +342,7 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
     !!reader && hasStaffPermission(reader.uid, 'manageDiscountCodes', reader.permissions)
   const canWaive = !!reader && hasStaffPermission(reader.uid, 'waiveProducts', reader.permissions)
   useEffect(() => {
+    if (initialDraft.blocked) return
     try {
       localStorage.setItem(
         key,
@@ -359,6 +363,7 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
         }),
       )
     } catch {
+      diagnosticFailure('checkout.saveDraft', undefined)
       setError('Unable to save the local draft. Keep this window open until checkout is confirmed.')
     }
   }, [
@@ -376,25 +381,42 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
     membershipPurchase?.productId,
     key,
   ])
-  async function refresh() {
+  async function refresh(initial = false, signal?: AbortSignal) {
     if (!clients) return
     setBusy(true)
     setError('')
     try {
+      if (initial && pending && reader) {
+        const prior = await checkTransaction(clients.pos, reader, pending)
+        if (signal?.aborted) return
+        if (prior) finishSale(pending, prior)
+      }
       const [s, r] = await Promise.all([clients.pos.settings(), clients.registers.own()])
+      if (signal?.aborted) return
       setSettings(s)
       setRegister(r)
-      setRegisterTotals(r ? await clients.pos.totals(r.id, r.openingTotalCents) : null)
-      if (canSell) {
-        const cats = await clients.catalog.categories()
+      const [totals, catalog] = await Promise.all([
+        r ? clients.pos.totals(r.id, r.openingTotalCents) : null,
+        canSell
+          ? Promise.all([
+              clients.catalog.categories(initial ? 'reuse' : 'fresh'),
+              clients.catalog.products(true, initial),
+            ])
+          : null,
+      ])
+      if (signal?.aborted) return
+      setRegisterTotals(totals)
+      if (catalog) {
+        const [cats, first] = catalog
         setCategories(cats)
-        let page = await clients.catalog.products(true),
+        let page = first,
           all = page.rows
         while (page.more) {
           page = await clients.catalog.products()
           all.push(...page.rows)
           if (all.length > 10000) throw new Error('Catalog exceeds 10,000 products.')
         }
+        if (signal?.aborted) return
         setProducts(all)
         setCatalogLoaded(true)
         if (!pending)
@@ -414,13 +436,16 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
           )
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to load point of sale.')
+      if (!signal?.aborted)
+        setError(e instanceof Error ? e.message : 'Unable to load point of sale.')
     } finally {
-      setBusy(false)
+      if (!signal?.aborted) setBusy(false)
     }
   }
   useEffect(() => {
-    void refresh()
+    const controller = new AbortController()
+    void refresh(true, controller.signal)
+    return () => controller.abort()
   }, [clients, canSell])
   useEffect(() => {
     if (paying) paymentDialog.current?.showModal()
@@ -693,53 +718,63 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
   } catch (e) {
     paymentError = e instanceof Error ? e.message : 'Check payment amounts.'
   }
+  function finishSale(request: SaleRequest, saved: SaleReceipt) {
+    setReceipt(saved)
+    diagnosticEvent('checkout.receiptLoaded')
+    setMember(undefined)
+    setPendingMembers([])
+    setExistingMembers([])
+    setNoteAcknowledgements({})
+    setRentalsOnly(false)
+    setChoosingRentals(false)
+    setCart([])
+    setCustomerName('')
+    setNote('')
+    setAppliedCode('')
+    setDiscountQuote(null)
+    setPayments([])
+    setPending(null)
+    setPaying(false)
+    localStorage.removeItem(key)
+    setNotice(
+      request.member
+        ? 'Order completed. Linked member and rental details have been saved.'
+        : 'Sale saved. Register totals and inventory have been updated.',
+    )
+  }
   async function submit(request: SaleRequest) {
     if (!clients || saving.current) return
     saving.current = true
     setBusy(true)
     setError('')
     try {
-      localStorage.setItem(
-        key,
-        JSON.stringify({
-          schemaVersion: 1,
-          discountCode: appliedCode,
-          cart,
-          customerName,
-          note,
-          pending: request,
-          member,
-          pendingMembers,
-          existingMembers,
-          rentalsOnly,
-          choosingRentals,
-        }),
+      withDiagnostic(
+        'checkout.preserveRequest',
+        () =>
+          localStorage.setItem(
+            key,
+            JSON.stringify({
+              schemaVersion: 1,
+              discountCode: appliedCode,
+              cart,
+              customerName,
+              note,
+              pending: request,
+              member,
+              pendingMembers,
+              existingMembers,
+              rentalsOnly,
+              choosingRentals,
+            }),
+          ),
+        request.requestId,
       )
       setPending(request)
-      const saved = await clients.pos.complete(request)
+      const prior = pending && reader ? await checkTransaction(clients.pos, reader, request) : null
+      const saved = prior ?? (await clients.pos.complete(request))
       if (!saved)
         throw new Error('Sale saved but receipt could not be loaded. Retry to retrieve it.')
-      setReceipt(saved)
-      setMember(undefined)
-      setPendingMembers([])
-      setExistingMembers([])
-      setNoteAcknowledgements({})
-      setRentalsOnly(false)
-      setChoosingRentals(false)
-      setCart([])
-      setCustomerName('')
-      setNote('')
-      setAppliedCode('')
-      setDiscountQuote(null)
-      setPayments([])
-      setPending(null)
-      setPaying(false)
-      localStorage.removeItem(key)
-      setNotice(
-        request.member
-          ? 'Order completed. Linked member and rental details have been saved.'
-          : 'Sale saved. Register totals and inventory have been updated.',
-      )
+      finishSale(request, saved)
       await refresh()
     } catch (e) {
       if (e && typeof e === 'object' && 'definitive' in e && e.definitive) {
@@ -752,6 +787,11 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
     }
   }
   if (!reader || !clients) return null
+  if (initialDraft.blocked) return (
+    <p className="inline-error" role="alert">
+      The saved order could not be verified. It has been preserved. Check History and contact support before taking another payment.
+    </p>
+  )
   return (
     <>
       <div className="toolbar">
@@ -797,9 +837,9 @@ export default function PointOfSale({ historyOnly = false }: { historyOnly?: boo
         <section className="panel pos-pending">
           <strong>Confirm the previous sale before continuing</strong>
           <p>
-            The saved request will be retried with the same receipt ID, preventing a duplicate sale.
+            CERMS checks for a saved receipt before retrying the original request. Do not repeat the payment on your terminal.
           </p>
-          <button className="primary" disabled={busy} onClick={() => void submit(pending)}>
+          <button className="primary" disabled={busy || !canSell} onClick={() => void submit(pending)}>
             Retry / retrieve saved receipt
           </button>
         </section>

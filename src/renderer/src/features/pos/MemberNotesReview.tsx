@@ -12,6 +12,7 @@ export default function MemberNotesReview({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [confirmed, setConfirmed] = useState(false)
+  const [reviewedPages, setReviewedPages] = useState(state.notes.length <= 50)
   useEffect(() => {
     dialog.current?.showModal()
     return () => dialog.current?.close()
@@ -34,8 +35,8 @@ export default function MemberNotesReview({
           DNA · Do not admit. Reading notes does not authorize admission.
         </p>
       )}
-      <NoteEntries notes={state.notes} />
-      <p>Review all notes before continuing this order.</p>
+      <NoteEntries notes={state.notes} onLastPage={setReviewedPages} />
+      <p>Review all notes on every page before continuing this order.</p>
       <label>
         <input
           type="checkbox"
@@ -46,7 +47,7 @@ export default function MemberNotesReview({
       </label>
       <div className="dialog-actions">
         <button onClick={onCancel}>Cancel order action</button>
-        <button className="primary" disabled={!confirmed} onClick={onConfirm}>
+        <button className="primary" disabled={!confirmed || !reviewedPages} onClick={onConfirm}>
           Confirm read
         </button>
       </div>

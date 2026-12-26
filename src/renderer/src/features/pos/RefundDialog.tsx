@@ -11,6 +11,7 @@ import {
 } from '../../../../shared/refund-policy'
 import { useMembershipSession } from '../../lib/membership-session'
 import { money } from '../../lib/data'
+import { checkTransaction } from '../../lib/transaction-recovery'
 export default function RefundDialog({
   receipt,
   client,
@@ -132,14 +133,14 @@ export default function RefundDialog({
       <form
         onSubmit={async (e) => {
           e.preventDefault()
-          if (saving.current || !quote || !reader) return
+          if (saving.current || (!quote && !pending) || !reader) return
           saving.current = true
           setBusy(true)
           setError('')
           try {
             let request = pending
             if (!request) {
-              if (!amounts) throw Error('Check return quantities.')
+              if (!amounts || !quote) throw Error('Check return quantities.')
               request = {
                 action: 'refund',
                 business: reader.club,
@@ -161,8 +162,8 @@ export default function RefundDialog({
               localStorage.setItem(pendingKey, JSON.stringify(request))
               setPending(request)
             }
-            const result = await client.refund(request),
-              saved = await client.receipt(result.saleId)
+            const prior = pending ? await checkTransaction(client,reader,request) : null
+            const saved = prior ?? await client.receipt((await client.refund(request)).saleId)
             if (!saved)
               throw Error('Refund is saved but its receipt could not load. Retry to reopen it.')
             localStorage.removeItem(pendingKey)
@@ -315,7 +316,7 @@ export default function RefundDialog({
             type="submit"
             disabled={
               busy ||
-              !quote ||
+              (!quote && !pending) ||
               (!pending &&
                 (!registerId || !confirmed || !lines.some((l) => l.quantity > 0) || !amounts))
             }

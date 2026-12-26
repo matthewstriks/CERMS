@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import {
   collection,
   doc,
@@ -21,7 +23,7 @@ export interface MemberLogEntry {
   actorName: string
   occurredAt: number | null
 }
-export function createMemberLog(reader: MembershipReader, memberId: string) {
+function live_createMemberLog(reader: MembershipReader, memberId: string) {
   const { auth, db } = getFirebaseServices()
   const path = ['system', reader.club, 'memberLogs', memberId, 'events']
   let cursor: QueryDocumentSnapshot | undefined
@@ -37,7 +39,7 @@ export function createMemberLog(reader: MembershipReader, memberId: string) {
       throw new Error('Your system changed. Reopen the member.')
     return profile.data()
   }
-  return {
+  return instrumentOperations('memberHistory', {
     async viewed(eventId: string) {
       const profile = await session()
       const body = JSON.stringify(memberViewCommit(memberId, eventId, profile.displayName))
@@ -95,5 +97,14 @@ export function createMemberLog(reader: MembershipReader, memberId: string) {
         more: result.size === 50,
       }
     },
-  }
+  })
+}
+
+export function createMemberLog(
+  ...args: Parameters<typeof live_createMemberLog>
+): ReturnType<typeof live_createMemberLog> {
+  const practice = practiceService('createMemberLog', args)
+  return practice === undefined
+    ? live_createMemberLog(...args)
+    : (practice as ReturnType<typeof live_createMemberLog>)
 }

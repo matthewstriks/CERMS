@@ -1,3 +1,4 @@
+import { practiceService } from './practice-services'
 import { onAuthStateChanged } from 'firebase/auth'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import type { Unsubscribe } from 'firebase/firestore'
@@ -6,9 +7,10 @@ import { getFirebaseServices } from './firebase-membership'
 import { memberFromLegacy } from '../domain/legacy'
 import { admissionFromLegacy } from '../domain/admissions'
 import type { Admission, AdmissionRow, AdmissionsState } from '../domain/admissions'
+import { diagnosticEvent, diagnosticFailure } from '../shared/diagnostics'
 
-export function subscribeAdmissions(
-  session: { uid: string; club: string },
+function live_subscribeAdmissions(
+  session: { uid: string; club: string; rentalsOnly?: boolean },
   receive: (state: AdmissionsState) => void,
 ): Unsubscribe {
   const { auth } = getFirebaseServices()
@@ -29,6 +31,16 @@ export function subscribeAdmissions(
     >
   }
   const members = new Map<string, MemberEntry>()
+  let lastStatus: string | undefined
+  const receiveState = receive
+  receive = (state) => {
+    if (state.status !== lastStatus) {
+      lastStatus = state.status
+      if (state.status === 'error') diagnosticFailure('admissions.subscription', undefined)
+      else diagnosticEvent(`admissions.${state.status}`)
+    }
+    receiveState(state)
+  }
   const emptyMember = (
     status: AdmissionRow['memberStatus'],
     name: string,
@@ -43,6 +55,7 @@ export function subscribeAdmissions(
   function stop() {
     if (stopped) return
     stopped = true
+    diagnosticEvent('admissions.stopped')
     stopAuth()
     stopProfile()
     stopActivity?.()
@@ -173,7 +186,7 @@ export function subscribeAdmissions(
                 fail('An admission record could not be verified for this system.')
                 return
               }
-              reconcileMembers()
+              if (!session.rentalsOnly) reconcileMembers()
             }
             emit()
           },
@@ -188,4 +201,13 @@ export function subscribeAdmissions(
     () => fail('Your system access could not be verified. Check your connection and try again.'),
   )
   return stop
+}
+
+export function subscribeAdmissions(
+  ...args: Parameters<typeof live_subscribeAdmissions>
+): ReturnType<typeof live_subscribeAdmissions> {
+  const practice = practiceService('subscribeAdmissions', args)
+  return practice === undefined
+    ? live_subscribeAdmissions(...args)
+    : (practice as ReturnType<typeof live_subscribeAdmissions>)
 }

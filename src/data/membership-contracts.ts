@@ -33,6 +33,8 @@ export interface MembershipHistory {
   orders: readonly MemberOrder[]
   visitsLimited: boolean
   ordersLimited: boolean
+  visitsNextCursor?: string | null
+  ordersNextCursor?: string | null
 }
 export interface MembershipReader {
   readonly uid: string
@@ -41,7 +43,10 @@ export interface MembershipReader {
   readonly themePreference?: 'light' | 'dark'
   readonly staffName: string
   readonly permissions?: StaffPermissions
-  list(query: MembershipQuery): Promise<MembershipPage>
-  history(memberId: string): Promise<MembershipHistory>
+  list(query: MembershipQuery, reuseFirstPage?: boolean): Promise<MembershipPage>
+  history(
+    memberId: string,
+    page?: { visitsCursor?: string; ordersCursor?: string },
+  ): Promise<MembershipHistory>
   close(): void
 }

@@ -1,5 +1,6 @@
 import RegisterLedger from './pos/RegisterLedger'
 import './pos/Pos.css'
+import ListPagination, { useListPage } from '../components/ListPagination'
 import { hasStaffPermission } from '../../../domain/staff-permissions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMembershipSession } from '../lib/membership-session'
@@ -66,7 +67,6 @@ export default function Registers() {
       active = false
     }
   }, [client, status, revision])
-  if (!reader || !client) return null
   const matchingRows = rows.filter(
     (row) =>
       !search.trim() ||
@@ -75,6 +75,11 @@ export default function Registers() {
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   )
+  const pagination = useListPage(
+    matchingRows,
+    JSON.stringify([reader?.uid, reader?.club, search, status, revision]),
+  )
+  if (!reader || !client) return null
   return (
     <>
       <div className="toolbar">
@@ -136,8 +141,7 @@ export default function Registers() {
       </div>
       {search && (
         <p className="page-note">
-          Showing {matchingRows.length} matching loaded registers. Load more registers to search
-          older records.
+          Showing {matchingRows.length} matching loaded registers. Use Next to search older records.
         </p>
       )}
       {notice && (
@@ -204,7 +208,7 @@ export default function Registers() {
                   </tr>
                 </thead>
                 <tbody>
-                  {matchingRows.map((row) => (
+                  {pagination.rows.map((row) => (
                     <tr key={row.id}>
                       <td>{displayReference('register', row.id)}</td>
                       <td>
@@ -266,34 +270,33 @@ export default function Registers() {
               </table>
             </div>
           )}
-          {more && (
-            <button
-              disabled={busy || !!editor}
-              onClick={async () => {
-                if (loadingMore.current) return
-                loadingMore.current = true
-                setBusy(true)
-                setError('')
-                try {
-                  const page = await client.list(status, false)
-                  if (mounted.current) {
-                    setRows((prior) => [
-                      ...prior,
-                      ...page.rows.filter((row) => !prior.some((item) => item.id === row.id)),
-                    ])
-                    setMore(page.more)
-                  }
-                } catch (failure) {
-                  if (mounted.current) setError(registerError(failure))
-                } finally {
-                  loadingMore.current = false
-                  if (mounted.current) setBusy(false)
+          <ListPagination
+            page={pagination}
+            label="registers"
+            more={more}
+            disabled={busy || !!editor}
+            loadMore={async () => {
+              if (loadingMore.current) return
+              loadingMore.current = true
+              setBusy(true)
+              setError('')
+              try {
+                const page = await client.list(status, false)
+                if (mounted.current) {
+                  setRows((prior) => [
+                    ...prior,
+                    ...page.rows.filter((row) => !prior.some((item) => item.id === row.id)),
+                  ])
+                  setMore(page.more)
                 }
-              }}
-            >
-              Load more {status} registers
-            </button>
-          )}
+              } catch (failure) {
+                if (mounted.current) setError(registerError(failure))
+              } finally {
+                loadingMore.current = false
+                if (mounted.current) setBusy(false)
+              }
+            }}
+          />
         </section>
       )}
       <p className="page-note">

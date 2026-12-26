@@ -1,0 +1,39 @@
+{
+  "verifiedAt": "2026-11-18T22:48:15.594Z",
+  "project": "cerms-7af24",
+  "database": "cerms",
+  "function": {
+    "name": "projects/cerms-7af24/locations/us-central1/functions/desktopAnnouncements",
+    "state": "ACTIVE",
+    "updateTime": "2026-11-18T22:47:57.079721834Z"
+  },
+  "allOtherFunctionsUnchanged": true,
+  "allRulesAndIndexesUnchanged": true,
+  "allDatabaseSettingsUnchanged": true,
+  "allBucketAndIamPoliciesUnchanged": true,
+  "allExistingSecretPoliciesUnchanged": true,
+  "allSchedulesUnchanged": true,
+  "publicAndBusinessAnnouncementsServerMediated": true,
+  "installedVersionAndPlatformTargeting": true,
+  "ownerOnlyVersionCheckedManagement": true,
+  "anonymousReadOnlyListingSucceeded": true,
+  "validation": {
+    "focusedClientChecks": 6,
+    "focusedServerChecks": 7,
+    "curatedHelpChecks": 3,
+    "typecheckAndDesktopBuildPassed": true,
+    "interceptedDesktopFlowPassed": true,
+    "editorAndBannerLayoutsVisuallyReviewed": true,
+    "physicalWindowsInstallTested": false
+  },
+  "noAnnouncementRecordsSeeded": true,
+  "noDesktopReleaseOrVersionIncrement": true,
+  "noProductionTestEmailsOrWrites": true,
+  "sources": {
+    "functions/announcements.mjs": "0c301b35a7c1c4957a2e460047441b8474050977052c9bab406f8229488d644f",
+    "functions/announcement-domain.mjs": "66783fbfe0dad78b50abb40020bd6112e8ed2639bcf848280a42068e08f92589",
+    "functions/index.mjs": "fe08d9dd8a65b3539d7608df6bc5506f5fbcc17f2deeb6347f53a7e08947cd8b",
+    "src/main/announcements.ts": "7b751fb9862b5b7345fcde618e18ccc840e282bf45f5baf9afbab1b3eee11083",
+    "src/shared/announcements.ts": "6b0d5d7fe663e6c35a94dcaa3ef42e61e8793f5df335617a63c6b5d3764987cd"
+  }
+}

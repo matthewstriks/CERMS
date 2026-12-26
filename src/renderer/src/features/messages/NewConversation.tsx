@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useRef, useState } from 'react'
 import type { StaffContact } from '../../../../domain/messaging'
 import type { MessagingClient } from '../../../../data/firebase-messaging'
@@ -47,6 +48,7 @@ export default function NewConversation({
   }, [client, revision])
   const needle = search.trim().toLocaleLowerCase(),
     matches = staff.filter((s) => `${s.name} ${s.uid}`.toLocaleLowerCase().includes(needle))
+  const pagination = useListPage(matches, search)
   async function start() {
     if (!selected.length || starting.current) return
     starting.current = true
@@ -99,7 +101,7 @@ export default function NewConversation({
         </button>
       )}
       <div className="staff-choices">
-        {matches.map((s) => (
+        {pagination.rows.map((s) => (
           <label key={s.uid} className="staff-choice">
             <input
               type="checkbox"
@@ -125,6 +127,7 @@ export default function NewConversation({
             : 'No other staff are available in this business.'}
         </p>
       )}
+      <ListPagination page={pagination} label="staff directory" disabled={busy || loading} />
       <p>{selected.length} of 9 recipients selected</p>
       <div className="dialog-actions">
         <button disabled={busy} onClick={onClose}>

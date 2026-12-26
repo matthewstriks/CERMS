@@ -1,0 +1,26 @@
+{
+  "verifiedAt": "2026-12-26T17:41:07.669Z",
+  "project": "cerms-7af24",
+  "database": "cerms",
+  "function": {
+    "name": "projects/cerms-7af24/locations/us-central1/functions/desktopIncident",
+    "state": "ACTIVE",
+    "updateTime": "2026-12-26T17:40:51.039591772Z"
+  },
+  "allExistingFunctionsUnchanged": true,
+  "allRulesAndIndexesUnchanged": true,
+  "allDatabaseSettingsUnchanged": true,
+  "allBucketAndIamPoliciesUnchanged": true,
+  "allExistingSecretPoliciesUnchanged": true,
+  "allSchedulesUnchanged": true,
+  "privateIncidentEmailOnlyNoGithubIssues": true,
+  "noCustomerOrTransactionData": true,
+  "noProductionTestEmailsOrWrites": true,
+  "sources": {
+    "functions/desktop-incident.mjs": "2c8cc95aaf9b17da911ef06a5d547eede2aa689bb90f33e9e672d5dd7d7883f5",
+    "functions/incident-domain.mjs": "24c8face2abea4a27b677c58b300847440803d1990ecedec074ae3347c9f82ba",
+    "functions/index.mjs": "a2dca8d479090b9baeb48cb47276b0380a38b20e2f9110e937fef2f646b6c124",
+    "src/main/incident-outbox.ts": "3574841fa0b778c203b4d1023c0872fbeb5a96e11347e200f16ad9e9f1fb14f8",
+    "src/shared/incident.ts": "969a33ed79486dcc45e96377a1d01959f071b6abda9f8ff4c2ebf82b4888e2df"
+  }
+}

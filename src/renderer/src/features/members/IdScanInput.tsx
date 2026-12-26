@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { diagnosticEvent, diagnosticFailure, withDiagnostic } from '../../../../shared/diagnostics'
 import {
   decodeMemberScan,
   maxScanLength,
@@ -54,6 +55,7 @@ export default function IdScanInput({
         return
       }
       capture('')
+      diagnosticFailure('members.scanDecode', failure)
       setError(failure instanceof Error ? failure.message : 'Unable to read this ID.')
       return
     }
@@ -61,8 +63,9 @@ export default function IdScanInput({
     setBusy(true)
     handlers.current.onBusyChange?.(true)
     capture('')
+    diagnosticEvent('members.scanDecoded')
     try {
-      await handlers.current.onDecoded(decoded)
+      await withDiagnostic('members.scanLookup', () => handlers.current.onDecoded(decoded))
     } catch (failure) {
       if (mounted.current)
         setError(

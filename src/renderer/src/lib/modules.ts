@@ -90,7 +90,7 @@ export const modules = [
     label: 'History',
     icon: History,
     group: 'Insights',
-    description: 'Find past visits and transactions.',
+    description: 'Find past sales, member visits, rentals, and room or number assignments.',
     features: [
       'Search by member, date, or order ID',
       'Activity and order history',

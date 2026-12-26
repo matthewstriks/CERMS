@@ -7,14 +7,14 @@ keywords: message search conversation history older unread read receipts sent la
 
 ## Find a conversation/message
 
-1. In Messages use Search conversations and the Unread filter to find a thread. Load older conversations when needed.
+1. In Messages use Search conversations and the Unread filter to find a thread. Use Next and Previous below the conversation list to browse up to 50 conversations at a time.
 2. Open the conversation and use Search this conversation → Search messages for message text.
-3. Use Search older history to search further saved pages; an initial page search is not automatically the entire history.
+3. Use Next below the message search results to search further saved pages; an initial page search is not automatically the entire history.
 4. Leave history search/older browsing and return to the bottom to review current messages.
 
 ## What Sent and Read mean
 
-Sent confirms the server-saved message, not a device notification. Read advances when the recipient has fresh data, a visible/focused window, the conversation at the bottom and no active history search. Opening another screen, a hidden window or scrolling old history does not acknowledge new messages. Group receipts identify readers. The displayed last-read time is the person's latest read position, not necessarily their first view of every earlier message.
+Sent confirms the server-saved message, not a device notification. Read advances when the recipient has fresh data, a visible/focused window, the newest conversation page at the bottom and no active history search. Opening another screen, a hidden window or scrolling old history does not acknowledge new messages. Group receipts identify readers. The displayed last-read time is the person's latest read position, not necessarily their first view of every earlier message.
 
 ## Unread indicators
 

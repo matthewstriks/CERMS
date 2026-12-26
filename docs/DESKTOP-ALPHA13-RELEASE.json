@@ -1,0 +1,95 @@
+{
+  "version": "5.0.0-alpha.13",
+  "verifiedAt": "2026-11-19T02:40:39.737Z",
+  "destination": "https://storage.googleapis.com/cerms-7af24-cerms5-releases",
+  "changelog": "CHANGELOG.md",
+  "authorization": "User explicitly requested the next version, upload and release for Windows and Mac.",
+  "feeds": {
+    "windows": {
+      "url": "https://storage.googleapis.com/cerms-7af24-cerms5-releases/windows/alpha.yml",
+      "version": "5.0.0-alpha.13",
+      "releaseDate": "2026-11-19T02:29:31.376Z",
+      "cacheControl": "no-store, max-age=0",
+      "matchesPackagedManifest": true,
+      "rangeVerified": [
+        "CERMS-5-5.0.0-alpha.13-win-x64.exe"
+      ]
+    },
+    "macos": {
+      "url": "https://storage.googleapis.com/cerms-7af24-cerms5-releases/macos/alpha-mac.yml",
+      "version": "5.0.0-alpha.13",
+      "releaseDate": "2026-11-19T02:39:20.863Z",
+      "cacheControl": "no-store, max-age=0",
+      "matchesPackagedManifest": true,
+      "rangeVerified": [
+        "CERMS-5-5.0.0-alpha.13-mac-universal.zip",
+        "CERMS-5-5.0.0-alpha.13-mac-universal.dmg"
+      ]
+    }
+  },
+  "artifacts": [
+    {
+      "name": "CERMS-5-5.0.0-alpha.13-mac-universal.dmg",
+      "bytes": 271269595,
+      "sha256": "2cc35c43a4c98eb57f5951e15ca08591732187541c69d0a9c3a085afd605b641"
+    },
+    {
+      "name": "CERMS-5-5.0.0-alpha.13-mac-universal.dmg.blockmap",
+      "bytes": 280016,
+      "sha256": "34ad779eaf1ddad2006a62b318436d9f9e3d90993df581e5e0e3e5c04368749a"
+    },
+    {
+      "name": "CERMS-5-5.0.0-alpha.13-mac-universal.zip",
+      "bytes": 258851998,
+      "sha256": "06a578a8d6cd240534778b2fb472f36518c41edc9ac2a66ea15dbf21adf493a6"
+    },
+    {
+      "name": "CERMS-5-5.0.0-alpha.13-mac-universal.zip.blockmap",
+      "bytes": 269061,
+      "sha256": "163fe2859736e44079ef1ee4ad50910508d2dae4de85ff1a7646ae3ee9fdbfef"
+    },
+    {
+      "name": "CERMS-5-5.0.0-alpha.13-win-x64.exe",
+      "bytes": 142450213,
+      "sha256": "2fbac757b6fab1243948c1c07f758dd1b9c0d056f896f5828b686418a7e4aa84"
+    },
+    {
+      "name": "CERMS-5-5.0.0-alpha.13-win-x64.exe.blockmap",
+      "bytes": 150314,
+      "sha256": "f33176b842a2f3847e4e2e9e3f41a2b145e9f3e6334973fefcf9fa8dd57dbd25"
+    }
+  ],
+  "signing": {
+    "team": "XHRFRBM2Z2",
+    "authority": "Developer ID Application: Matthew Striks (XHRFRBM2Z2)",
+    "certificateAndPrivateKeyVerified": true,
+    "appleCredentialsValidated": true,
+    "keychainProfile": "cerms5-notary",
+    "macSignatureAndStapledTicketVerifiedByPublisher": true,
+    "gatekeeperAccepted": true,
+    "architectures": [
+      "x86_64",
+      "arm64"
+    ],
+    "privateSigningFilesExcluded": true,
+    "passwordsAbsentFromBuiltAssets": true
+  },
+  "verification": {
+    "releaseAndPublisherTestsPassed": 14,
+    "typecheckAndBuildPassed": true,
+    "applicationBuildCount": 1,
+    "previousScopedTrainingAndLiveServiceChecksPassed": 46,
+    "managementAndEmployeeDesktopWalkthroughsPassed": true,
+    "publicArtifactHashesVerifiedBeforeFeedAnnouncement": true,
+    "publicFeedAndRangeChecksPassed": true,
+    "physicalWindowsInstallationTested": false,
+    "physicalMacInstallationTested": false
+  },
+  "compatibility": {
+    "allExistingRulesDatabasesIndexesFunctionsLegacyAndImageBucketSettingsUnchanged": true,
+    "beforeSnapshotSha256": "f15fdaacdd6b62e42d1abe0588593fbfac8d37b73486195c85e84559a20a2e87",
+    "backendDeploymentPerformed": false,
+    "existingAuthAccountsChanged": false,
+    "liveBusinessTestWrites": false
+  }
+}

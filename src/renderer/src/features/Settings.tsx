@@ -1,6 +1,11 @@
 import AccountSettings from '../components/AccountSettings'
+import AnnouncementAdmin from '../components/AnnouncementAdmin'
+import TrainingLauncher from '../components/TrainingLauncher'
 import AssistantSettings from '../components/AssistantSettings'
 import NotificationSoundSettings from '../components/NotificationSoundSettings'
+import { WorkstationSettings } from '../components/Workstation'
+import DesktopNotificationSettings from '../components/DesktopNotificationSettings'
+import type { NotificationSettings } from '../lib/desktop-notifications'
 import { UpdateSettings } from '../components/AppUpdates'
 import { ownerUid } from '../../../domain/staff-permissions'
 import { useEffect, useState } from 'react'
@@ -14,7 +19,7 @@ import { useQuery } from '../lib/data'
 import { QueryState, SectionTitle } from '../components/ui'
 import { useMembershipSession } from '../lib/membership-session'
 
-export default function Settings() {
+export default function Settings({ practice = false, notifications }: { practice?: boolean; notifications: NotificationSettings }) {
   const [aboutError, setAboutError] = useState('')
   const { reader } = useMembershipSession()
   const { data, loading, error } = useQuery(() => window.desktop.getAppInfo(), [])
@@ -74,7 +79,11 @@ export default function Settings() {
       </section>
       <AccountSettings key={reader?.uid} />
       <NotificationSoundSettings />
+      {!practice && <DesktopNotificationSettings key={reader?.uid} {...notifications} />}
+      {!practice && reader && <WorkstationSettings key={reader.uid} uid={reader.uid} />}
       <AssistantSettings />
+      {!practice && <AnnouncementAdmin key={`${reader?.uid}:${reader?.club}`} />}
+      {!practice && <TrainingLauncher settings />}
       {reader?.uid === ownerUid && (
         <InventoryEmailPreferences key={`${reader.uid}:${reader.club}`} reader={reader} />
       )}

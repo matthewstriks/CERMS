@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createDiscounts } from '../../../../data/firebase-discounts'
 import { createCatalog } from '../../../../data/firebase-catalog'
@@ -53,6 +54,7 @@ export default function DiscountManager() {
     [editing, setEditing] = useState<{ record: DiscountRecord | null } | null>(null)
   async function load(reset = true) {
     if (!client || !catalog) return
+    if (reset) pagination.reset()
     setBusy(true)
     setError('')
     try {
@@ -75,6 +77,7 @@ export default function DiscountManager() {
   useEffect(() => {
     void load()
   }, [client, catalog])
+  const pagination = useListPage(rows, `${reader?.uid}:${reader?.club}`)
   if (!client || !catalog) return null
   return (
     <section className="panel discount-manager">
@@ -102,7 +105,7 @@ export default function DiscountManager() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {pagination.rows.map((row) => (
               <tr key={row.rule.code}>
                 <td>
                   <strong>{row.rule.code}</strong>
@@ -153,11 +156,13 @@ export default function DiscountManager() {
           </tbody>
         </table>
       </div>
-      {more && (
-        <button disabled={busy} onClick={() => void load(false)}>
-          Load more codes
-        </button>
-      )}
+      <ListPagination
+        page={pagination}
+        label="discount codes"
+        more={more}
+        loadMore={() => load(false)}
+        disabled={busy}
+      />
       {editing && (
         <DiscountEditor
           record={editing.record}

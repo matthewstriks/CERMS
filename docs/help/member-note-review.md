@@ -11,8 +11,8 @@ A member marked Read notes / tagged requires note review when linked to an order
 
 ## Steps
 
-1. In Read member notes, check the member name and read the displayed current notes.
-2. Select Confirm read only after reviewing them. Canceling the popup does not acknowledge anything.
+1. In Read member notes, check the member name and read the current notes. Use Next to review every page of up to 50 notes.
+2. Check I have read these member notes and select Confirm read after reviewing the final page. Canceling the popup does not acknowledge anything.
 3. Review the other flagged recipients in a group order when prompted.
 4. Continue payment after all required reviews are confirmed.
 

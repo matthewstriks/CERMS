@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import {
   staffManagementEndpoint,
   isStaffManagementRequest,
@@ -25,7 +27,7 @@ export interface StaffAccountDraft {
   password: string
   permissions: StaffPermissions
 }
-export function createStaffManager(reader: { uid: string; club: string }) {
+function live_createStaffManager(reader: { uid: string; club: string }) {
   const { auth, db } = getFirebaseServices()
   let cursor: string | undefined
   async function session(ownerOnly = false) {
@@ -58,7 +60,7 @@ export function createStaffManager(reader: { uid: string; club: string }) {
       )
     return result.result as T
   }
-  return {
+  return instrumentOperations('staff', {
     async list(reset = true) {
       if (reset) cursor = undefined
       const page = await management<{ rows: StaffAccount[]; more: boolean; cursor: string | null }>(
@@ -147,5 +149,14 @@ export function createStaffManager(reader: { uid: string; club: string }) {
         throw new Error('Account setup was not confirmed. Retry with the same details.')
       return data.result as { uid: string; displayName: string; email: string }
     },
-  }
+  })
+}
+
+export function createStaffManager(
+  ...args: Parameters<typeof live_createStaffManager>
+): ReturnType<typeof live_createStaffManager> {
+  const practice = practiceService('createStaffManager', args)
+  return practice === undefined
+    ? live_createStaffManager(...args)
+    : (practice as ReturnType<typeof live_createStaffManager>)
 }

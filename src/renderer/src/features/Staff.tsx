@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMembershipSession } from '../lib/membership-session'
 import {
@@ -408,6 +409,7 @@ export default function Staff() {
       active = false
     }
   }, [client, canManage, revision])
+  const pagination = useListPage(rows, `${reader?.uid}:${reader?.club}:${revision}`)
   if (!reader || !client) return null
   if (!canManage)
     return (
@@ -455,7 +457,7 @@ export default function Staff() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((account) => (
+            {pagination.rows.map((account) => (
               <tr key={account.uid}>
                 <td>{account.name}</td>
                 <td>{account.email || 'Not recorded'}</td>
@@ -496,26 +498,25 @@ export default function Staff() {
           <p className="empty">No staff accounts in this business.</p>
         )}
       </div>
-      {more && (
-        <button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            setError('')
-            try {
-              const p = await client.list(false)
-              setRows((r) => [...r, ...p.rows.filter((n) => !r.some((o) => o.uid === n.uid))])
-              setMore(p.more)
-            } catch (e) {
-              setError(e instanceof Error ? e.message : 'Unable to load staff.')
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          Load more users
-        </button>
-      )}
+      <ListPagination
+        page={pagination}
+        label="staff"
+        more={more}
+        disabled={busy}
+        loadMore={async () => {
+          setBusy(true)
+          setError('')
+          try {
+            const p = await client.list(false)
+            setRows((r) => [...r, ...p.rows.filter((n) => !r.some((o) => o.uid === n.uid))])
+            setMore(p.more)
+          } catch (e) {
+            setError(e instanceof Error ? e.message : 'Unable to load staff.')
+          } finally {
+            setBusy(false)
+          }
+        }}
+      />
       {profileAction && (
         <StaffProfileDialog
           account={profileAction.account}

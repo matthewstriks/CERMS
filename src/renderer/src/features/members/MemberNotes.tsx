@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MembershipReader } from '../../../../data/membership-contracts'
 import {
@@ -10,14 +11,20 @@ import './MemberNotes.css'
 export function NoteEntries({
   notes,
   onRemove,
+  onLastPage,
 }: {
   notes: MemberNote[]
+  onLastPage?(ready: boolean): void
   onRemove?(id: string): void
 }) {
+  const pagination = useListPage(notes, notes)
+  useEffect(() => {
+    onLastPage?.(!pagination.hasNext)
+  }, [pagination.hasNext, onLastPage])
   return (
     <div className="member-note-log">
       {notes.length ? (
-        notes.map((n) => (
+        pagination.rows.map((n) => (
           <article
             key={n.id}
             className={`member-note ${n.kind === 'dna' ? 'member-note-dna' : ''}`}
@@ -50,6 +57,7 @@ export function NoteEntries({
       ) : (
         <p className="muted">No notes recorded.</p>
       )}
+      <ListPagination page={pagination} label="member notes" />
     </div>
   )
 }

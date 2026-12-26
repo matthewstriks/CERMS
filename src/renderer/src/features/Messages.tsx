@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../components/ListPagination'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessageSquarePlus, Search, MessageSquare } from 'lucide-react'
 import { useMembershipSession } from '../lib/membership-session'
@@ -73,20 +74,24 @@ export default function Messages() {
       (a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.id.localeCompare(b.id),
     )
   }, [live.rows, older])
+  const needle = search.trim().toLocaleLowerCase()
+  const visible = chats.filter(
+    (c) =>
+      (!unreadOnly || chatUnread(c, reader?.uid ?? '')) &&
+      `${chatTitle(c, reader?.uid ?? '')} ${c.lastMessage?.text ?? ''}`
+        .toLocaleLowerCase()
+        .includes(needle),
+  )
+  const pagination = useListPage(
+    visible,
+    JSON.stringify([reader?.uid, reader?.club, search, unreadOnly, revision]),
+  )
   if (!reader || !client)
     return (
       <section className="panel chat-notice" role="status">
         {live.error || 'Loading messages…'}
       </section>
     )
-  const needle = search.trim().toLocaleLowerCase()
-  const visible = chats.filter(
-    (c) =>
-      (!unreadOnly || chatUnread(c, reader.uid)) &&
-      `${chatTitle(c, reader.uid)} ${c.lastMessage?.text ?? ''}`
-        .toLocaleLowerCase()
-        .includes(needle),
-  )
   async function loadOlder() {
     if (!client || busy) return
     setBusy(true)
@@ -149,7 +154,7 @@ export default function Messages() {
             </div>
           )}
           <div className="conversation-rows">
-            {visible.map((c) => (
+            {pagination.rows.map((c) => (
               <button
                 className={`conversation-row ${c.id === selected ? 'selected' : ''}`}
                 key={c.id}
@@ -177,15 +182,17 @@ export default function Messages() {
           {!visible.length && live.status === 'live' && (
             <p className="chat-notice">
               {chats.length
-                ? 'No conversations match. Load older conversations to search more history.'
+                ? 'No conversations match. Use Next to search more history.'
                 : 'No conversations yet. Choose New conversation to send your first message.'}
             </p>
           )}
-          {(more ?? live.more) && (
-            <button disabled={busy || live.status !== 'live'} onClick={() => void loadOlder()}>
-              {busy ? 'Loading…' : 'Load older conversations'}
-            </button>
-          )}
+          <ListPagination
+            page={pagination}
+            label="conversations"
+            more={more ?? live.more ?? false}
+            loadMore={loadOlder}
+            disabled={busy || live.status !== 'live'}
+          />
           {error && (
             <p role="alert" className="inline-error">
               {error}

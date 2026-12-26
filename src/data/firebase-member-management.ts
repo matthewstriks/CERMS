@@ -1,3 +1,6 @@
+import { practiceService } from './practice-services'
+import { workspacePages } from './workspace-pages'
+import { instrumentOperations } from '../shared/diagnostics'
 import { readStaffPermissions, requireStaffPermission } from './firebase-staff-permissions'
 import { doc, getDoc } from 'firebase/firestore/lite'
 import { getFirebaseServices } from './firebase-membership'
@@ -36,7 +39,7 @@ const value = (s: VersionedDocument, key: string): any => {
     (f?.integerValue !== undefined ? Number(f.integerValue) : f?.doubleValue)
   )
 }
-export function createMemberManagement(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createMemberManagement(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   const { auth, db } = getFirebaseServices()
   async function session() {
     const permissions = await readStaffPermissions(reader.uid, reader.club)
@@ -92,9 +95,11 @@ export function createMemberManagement(reader: Pick<MembershipReader, 'uid' | 'c
       })
     } catch {
       return undefined
+    } finally {
+      workspacePages.get(reader)?.members.clear()
     }
   }
-  return {
+  return instrumentOperations('members', {
     async load(id: string): Promise<EditableMember> {
       const snapshot = await read(id)
       if (!snapshot) throw new Error('This member no longer exists.')
@@ -206,6 +211,15 @@ export function createMemberManagement(reader: Pick<MembershipReader, 'uid' | 'c
         'Deletion was not confirmed. The record may have changed or deletion may not be permitted. Reopen the member before retrying.',
       )
     },
-  }
+  })
 }
 export type MemberManagementClient = ReturnType<typeof createMemberManagement>
+
+export function createMemberManagement(
+  ...args: Parameters<typeof live_createMemberManagement>
+): ReturnType<typeof live_createMemberManagement> {
+  const practice = practiceService('createMemberManagement', args)
+  return practice === undefined
+    ? live_createMemberManagement(...args)
+    : (practice as ReturnType<typeof live_createMemberManagement>)
+}

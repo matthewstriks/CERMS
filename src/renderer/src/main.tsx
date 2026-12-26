@@ -1,41 +1,22 @@
 import { NotificationSoundProvider } from './lib/notification-sounds'
+import { AnnouncementsProvider } from './lib/announcements'
 import AppUpdates from './components/AppUpdates'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import AuthGate from './features/AuthGate'
+import { WorkstationBoundary } from './components/Workstation'
 import { ErrorBoundary } from './components/ui'
 import './styles.css'
 import { MembershipSessionProvider } from './lib/membership-session'
+import { installRendererDiagnostics } from './lib/diagnostics'
 
-const diagnosticLog: string[] = []
-const addDiagnostic = (value: unknown) => {
-  const text =
-    value instanceof Error
-      ? `${value.name}: ${value.message}`
-      : typeof value === 'string'
-        ? value
-        : (JSON.stringify(value) ?? String(value))
-  diagnosticLog.push(text.slice(0, 2000))
-  if (diagnosticLog.length > 100) diagnosticLog.shift()
-}
-const originalConsoleError = console.error.bind(console)
-const originalConsoleWarn = console.warn.bind(console)
-console.error = (...args) => {
-  addDiagnostic(
-    args.map((value) => (typeof value === 'string' ? value : JSON.stringify(value))).join(' '),
-  )
-  originalConsoleError(...args)
-}
-console.warn = (...args) => {
-  addDiagnostic(
-    args.map((value) => (typeof value === 'string' ? value : JSON.stringify(value))).join(' '),
-  )
-  originalConsoleWarn(...args)
-}
-window.addEventListener('error', (event) => addDiagnostic(event.error ?? event.message))
-window.addEventListener('unhandledrejection', (event) => addDiagnostic(event.reason))
-Object.defineProperty(window, '__cermsDiagnostics', {
-  value: () => diagnosticLog.slice(),
+installRendererDiagnostics()
+// Constant main-process lookup; questions cannot supply identities or permission flags.
+Object.defineProperty(window, '__cermsAssistantAccess', {
+  value: () =>
+    import('../../data/firebase-assistant-access').then((module) =>
+      module.readAssistantAccessSnapshot(),
+    ),
   configurable: false,
 })
 
@@ -44,8 +25,12 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <MembershipSessionProvider>
         <NotificationSoundProvider>
-          <AuthGate />
-          <AppUpdates />
+          <AnnouncementsProvider>
+            <WorkstationBoundary>
+              <AuthGate />
+              <AppUpdates />
+            </WorkstationBoundary>
+          </AnnouncementsProvider>
         </NotificationSoundProvider>
       </MembershipSessionProvider>
     </ErrorBoundary>

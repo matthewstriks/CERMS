@@ -23,4 +23,4 @@ Normal notifications/messages use the standard rising chime. Errors use a descen
 
 ## If silent
 
-Check the saved enabled setting, app volume, operating-system volume and output device. Zero volume/mute suppress ordinary playback. Do not change business or notification permissions to fix a speaker problem. This feature does not add external push notifications.
+Check the saved enabled setting, app volume, operating-system volume and output device. Zero volume or mute suppresses ordinary playback. Visual alerts have separate controls under Settings → Desktop notifications.

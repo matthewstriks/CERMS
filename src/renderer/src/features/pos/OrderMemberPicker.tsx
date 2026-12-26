@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { membershipStatus } from '../../../../domain/legacy'
 import { useEffect, useRef, useState } from 'react'
 import type {
@@ -24,6 +25,7 @@ export default function OrderMemberPicker({
   const [error, setError] = useState('')
   const [query, setQuery] = useState({ search: '', field: 'name' as MemberSearchField })
   async function load(next = false) {
+    if (!next) pagination.reset()
     setBusy(true)
     setError('')
     const lookup = next ? query : { search: search.trim(), field }
@@ -61,6 +63,10 @@ export default function OrderMemberPicker({
       dialog.current?.close()
     }
   }, [reader])
+  const pagination = useListPage(
+    page?.members ?? [],
+    JSON.stringify([reader.uid, reader.club, query]),
+  )
   return (
     <dialog
       ref={dialog}
@@ -111,7 +117,7 @@ export default function OrderMemberPicker({
         </p>
       )}
       <div className="order-member-results">
-        {page?.members.map((m) => (
+        {pagination.rows.map((m) => (
           <button
             key={m.id}
             disabled={busy}
@@ -128,11 +134,13 @@ export default function OrderMemberPicker({
         ))}
       </div>
       {page && !page.members.length && <p>No matching members.</p>}
-      {page?.nextCursor && (
-        <button disabled={busy} onClick={() => void load(true)}>
-          Load more members
-        </button>
-      )}
+      <ListPagination
+        page={pagination}
+        label="member results"
+        more={!!page?.nextCursor}
+        loadMore={() => load(true)}
+        disabled={busy}
+      />
     </dialog>
   )
 }

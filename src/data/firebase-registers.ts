@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import { requireStaffPermission } from './firebase-staff-permissions'
 import {
   collection,
@@ -33,7 +35,7 @@ export function registerError(error: unknown): string {
     return 'The register list index is not ready. Please try again after setup is complete.'
   return error instanceof Error ? error.message : 'Unable to load registers. Please retry.'
 }
-export function createRegisters(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createRegisters(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(reader.club) || !/^[a-zA-Z0-9_-]{1,128}$/.test(reader.uid))
     throw new Error('This account cannot use registers for the selected business.')
   const { auth, db } = getFirebaseServices()
@@ -88,7 +90,7 @@ export function createRegisters(reader: Pick<MembershipReader, 'uid' | 'club'>) 
         : 'Save could not be confirmed. Your count has been kept; retry with the same values or refresh Registers.',
     )
   }
-  return {
+  return instrumentOperations('registers', {
     async get(id: string): Promise<RegisterRecord | null> {
       if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error('Invalid register reference.')
       await session()
@@ -201,6 +203,15 @@ export function createRegisters(reader: Pick<MembershipReader, 'uid' | 'club'>) 
       if (matches(await read(id))) return
       failure(status)
     },
-  }
+  })
 }
 export type RegisterClient = ReturnType<typeof createRegisters>
+
+export function createRegisters(
+  ...args: Parameters<typeof live_createRegisters>
+): ReturnType<typeof live_createRegisters> {
+  const practice = practiceService('createRegisters', args)
+  return practice === undefined
+    ? live_createRegisters(...args)
+    : (practice as ReturnType<typeof live_createRegisters>)
+}

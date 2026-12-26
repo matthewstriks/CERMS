@@ -38,17 +38,18 @@ function connect() {
   mock.listeners.length = 0
   const receive = vi.fn(),
     incoming = vi.fn()
-  const stop = createMessaging({ uid: 'me', club: 'dev' }).subscribeUnreadCount(receive, incoming)
+  const desktop = vi.fn()
+  const stop = createMessaging({ uid: 'me', club: 'dev' }).subscribeUnreadCount(receive, incoming, desktop)
   const profile = mock.listeners[0]!
   profile.next({
     metadata: { fromCache: false },
     exists: () => true,
     data: () => ({ uid: 'me', access: 'dev' }),
   })
-  return { receive, incoming, stop, profile, chats: mock.listeners[1]! }
+  return { receive, incoming, desktop, stop, profile, chats: mock.listeners[1]! }
 }
 it('counts every paged conversation within the deployed limit, follows watermarks and stops on revoked access', () => {
-  const { receive, incoming, stop, profile, chats } = connect()
+  const { receive, incoming, desktop, stop, profile, chats } = connect()
   expect(chats.target.constraints).toContainEqual({ limit: 50 })
   const first = Array.from({ length: 50 }, () => ({ lastSequence: 0, readBy: {} }))
   chats.next(snapshot(first))
@@ -66,6 +67,7 @@ it('counts every paged conversation within the deployed limit, follows watermark
     ]),
   )
   expect(receive).toHaveBeenLastCalledWith(2)
+  expect(desktop).not.toHaveBeenCalled()
   expect(incoming).not.toHaveBeenCalled()
   chats.next(snapshot(first))
   expect(mock.listeners).toHaveLength(4)
@@ -73,6 +75,7 @@ it('counts every paged conversation within the deployed limit, follows watermark
   expect(receive).toHaveBeenLastCalledWith(0)
   unread.next(snapshot([{ sequence: 5, senderUid: 'other' }]))
   expect(receive).toHaveBeenLastCalledWith(1)
+  expect(desktop).toHaveBeenCalledOnce()
   expect(incoming).toHaveBeenCalledOnce()
   unread.next(snapshot([{ sequence: 5, senderUid: 'other' }]))
   expect(incoming).toHaveBeenCalledOnce()
@@ -90,7 +93,7 @@ it('counts every paged conversation within the deployed limit, follows watermark
   expect(profile.stop).toHaveBeenCalledOnce()
 })
 it('alerts once on new incoming messages, including new chats/read-immediately messages; not history, outgoing or reconnect replay', () => {
-  const { chats, incoming, stop } = connect()
+  const { chats, incoming, desktop, stop } = connect()
   chats.next(snapshot([]))
   const chat = { lastSequence: 1, lastMessage: { senderUid: 'other' }, readBy: {} }
   chats.next(snapshot([chat]))
@@ -117,6 +120,7 @@ it('alerts once on new incoming messages, including new chats/read-immediately m
   expect(incoming).toHaveBeenCalledOnce()
   chats.next(snapshot([{ ...chat, lastSequence: 3, readBy: { me: { sequence: 3 } } }]))
   expect(incoming).toHaveBeenCalledTimes(2)
+  expect(desktop).toHaveBeenCalledOnce()
   stop()
 })
 it('rebinds later conversation pages when a live ordering boundary changes', () => {

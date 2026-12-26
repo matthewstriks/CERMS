@@ -1,6 +1,8 @@
 import MemberFiles from './MemberFiles'
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import MemberNotes from './MemberNotes'
 import MemberLog from './MemberLog'
+import { practiceService } from '../../../../data/practice-services'
 import { phoneLabel } from '../../../../domain/phone'
 import { dobLabel } from '../../lib/data'
 import { useEffect, useRef, useState } from 'react'
@@ -28,11 +30,18 @@ export default function MemberDetails({
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { reader } = useMembershipSession()
+  useEffect(() => {
+    if (reader)
+      void Promise.resolve(practiceService('recordMemberView', [reader, member.id])).catch(() => {})
+  }, [reader, member.id])
   const [dnaStatus, setDnaStatus] = useState(member.dna)
   const [tab, setTab] = useState<'details' | 'history'>('details')
   const [history, setHistory] = useState<MembershipHistory | null>(null)
+  const [visitPages, setVisitPages] = useState<(string | undefined)[]>([undefined])
+  const [orderPages, setOrderPages] = useState<(string | undefined)[]>([undefined])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const legacyNotesPage = useListPage(member.notes, member.id)
   useEffect(() => {
     const node = dialog.current
     node?.showModal()
@@ -45,7 +54,7 @@ export default function MemberDetails({
     setError('')
     setLoading(true)
     reader
-      .history(member.id)
+      .history(member.id, { visitsCursor: visitPages.at(-1), ordersCursor: orderPages.at(-1) })
       .then((result) => {
         if (active) setHistory(result)
       })
@@ -59,7 +68,7 @@ export default function MemberDetails({
     return () => {
       active = false
     }
-  }, [member.id, reader, tab])
+  }, [member.id, reader, tab, visitPages, orderPages])
   const status = membershipStatus({ ...member, dna: dnaStatus }, Date.now())
   const fields = [
     ['Date of birth', dobLabel(member.dob)],
@@ -137,11 +146,12 @@ export default function MemberDetails({
         ) : (
           <>
             <h3>Member notes</h3>
-            {member.notes.map((note, i) => (
+            {legacyNotesPage.rows.map((note, i) => (
               <p className="note" key={i}>
                 {note}
               </p>
             ))}
+            <ListPagination page={legacyNotesPage} label="existing member notes" />
           </>
         )}
         <MemberLog
@@ -189,6 +199,27 @@ export default function MemberDetails({
                 </table>
               </div>
               {!history.visits.length && <p>No visits recorded.</p>}
+              <div className="table-footer" role="group" aria-label="Visit history pagination">
+                <span>
+                  Page {visitPages.length} · {history.visits.length} records · 50 per page
+                </span>
+                <div>
+                  <button
+                    disabled={loading || visitPages.length === 1}
+                    aria-label="Previous visit history page"
+                    onClick={() => setVisitPages((v) => v.slice(0, -1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    disabled={loading || !history.visitsNextCursor}
+                    aria-label="Next visit history page"
+                    onClick={() => setVisitPages((v) => [...v, history.visitsNextCursor!])}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
               <h3>Order history</h3>
               <div className="table-scroll">
                 <table>
@@ -217,11 +248,30 @@ export default function MemberDetails({
                 </table>
               </div>
               {!history.orders.length && <p>No orders recorded.</p>}
+              <div className="table-footer" role="group" aria-label="Order history pagination">
+                <span>
+                  Page {orderPages.length} · {history.orders.length} records · 50 per page
+                </span>
+                <div>
+                  <button
+                    disabled={loading || orderPages.length === 1}
+                    aria-label="Previous order history page"
+                    onClick={() => setOrderPages((v) => v.slice(0, -1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    disabled={loading || !history.ordersNextCursor}
+                    aria-label="Next order history page"
+                    onClick={() => setOrderPages((v) => [...v, history.ordersNextCursor!])}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
               <p className="page-note">
-                History is ordered by record ID.{' '}
-                {history.visitsLimited || history.ordersLimited
-                  ? 'Showing the first 50 records per section; additional history is available in CERMS 4.'
-                  : 'All matching records are shown.'}
+                History is ordered by record ID. Use Previous and Next to view 50 records per
+                section.
               </p>
             </>
           )}

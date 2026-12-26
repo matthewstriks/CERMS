@@ -1,5 +1,8 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import RefundDialog from './RefundDialog'
 import { useMembershipSession } from '../../lib/membership-session'
+import { checkTransaction } from '../../lib/transaction-recovery'
+import { validRefundData } from '../../../../shared/refund-policy'
 import { hasStaffPermission } from '../../../../domain/staff-permissions'
 import { useEffect, useState } from 'react'
 import type { PosClient } from '../../../../data/firebase-pos'
@@ -22,6 +25,7 @@ export default function SalesHistory({ client }: { client: PosClient }) {
     [day, setDay] = useState(''),
     [receipt, setReceipt] = useState<SaleReceipt | null>(null)
   async function load(reset = true) {
+    if (reset) pagination.reset()
     setBusy(true)
     setError('')
     try {
@@ -50,6 +54,10 @@ export default function SalesHistory({ client }: { client: PosClient }) {
           .toLowerCase()
           .includes(search.toLowerCase())),
   )
+  const pagination = useListPage(
+    filtered,
+    JSON.stringify([reader?.uid, reader?.club, search, method, day]),
+  )
   const card = filtered.reduce(
     (s, r) =>
       s +
@@ -63,14 +71,28 @@ export default function SalesHistory({ client }: { client: PosClient }) {
       <h2>Sales & payments</h2>
       {canRefund && pendingRefund && (
         <button
+          disabled={busy}
           onClick={async () => {
+            if (!reader || busy) return
+            setBusy(true)
             try {
               const pending = JSON.parse(localStorage.getItem(pendingKey) || 'null')
+              if (!validRefundData(pending) || pending.action !== 'refund')
+                throw Error('Invalid saved refund. Contact a manager.')
+              const prior = await checkTransaction(client, reader, pending)
+              if (prior) {
+                localStorage.removeItem(pendingKey)
+                setPendingRefund(false)
+                setReceipt(prior)
+                return
+              }
               const original = await client.receipt(pending.saleId)
               if (!original) throw Error('Original receipt could not load.')
               setReturning(original)
             } catch (e) {
               setError(e instanceof Error ? e.message : 'Could not resume refund.')
+            } finally {
+              setBusy(false)
             }
           }}
         >
@@ -107,8 +129,8 @@ export default function SalesHistory({ client }: { client: PosClient }) {
         </button>
       </div>
       <p>
-        {filtered.length} matching loaded receipts · Net card payments {money(card / 100)}. Load
-        older receipts to extend this view.
+        {filtered.length} matching loaded receipts · Net card payments {money(card / 100)}. Use Next
+        to read older receipts.
       </p>
       {error && (
         <p role="alert" className="inline-error">
@@ -127,7 +149,7 @@ export default function SalesHistory({ client }: { client: PosClient }) {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r) => (
+            {pagination.rows.map((r) => (
               <tr key={r.id}>
                 <td>
                   {new Date(r.createdAt).toLocaleString()}
@@ -177,11 +199,13 @@ export default function SalesHistory({ client }: { client: PosClient }) {
       </div>
       {!rows.length && !busy && <p>No completed sales yet.</p>}
       {busy && <p role="status">Loading sales…</p>}
-      {more && (
-        <button disabled={busy} onClick={() => void load(false)}>
-          Load older receipts
-        </button>
-      )}
+      <ListPagination
+        page={pagination}
+        label="receipts"
+        more={more}
+        loadMore={() => load(false)}
+        disabled={busy}
+      />
       {returning && (
         <RefundDialog
           receipt={returning}

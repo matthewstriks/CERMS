@@ -2,6 +2,7 @@ import { dobVariants } from '../../../data/membership-search'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { DependencyList } from 'react'
 import type { ClubRepository } from '../../../data/contracts'
+import { diagnosticFailure } from '../../../shared/diagnostics'
 
 export const RepositoryContext = createContext<ClubRepository | null>(null)
 export function useRepository(): ClubRepository {
@@ -20,7 +21,8 @@ export function useQuery<T>(query: () => Promise<T>, dependencies: DependencyLis
       .then((data) => {
         if (active) setState({ data, loading: false })
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        diagnosticFailure('view.load', error)
         if (active)
           setState({ error: 'Unable to load this view. Please try again.', loading: false })
       })
@@ -30,17 +32,13 @@ export function useQuery<T>(query: () => Promise<T>, dependencies: DependencyLis
   }, dependencies)
   return state
 }
+const dates = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 export function dateLabel(ms: number | null): string {
-  return ms === null
-    ? 'Not recorded'
-    : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(
-        ms,
-      )
+  return ms === null ? 'Not recorded' : dates.format(ms)
 }
 export function money(value: number | null): string {
-  return value === null
-    ? 'Not recorded'
-    : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
+  return value === null ? 'Not recorded' : dollars.format(value)
 }
 
 /** Format calendar dates without timezone conversion or changing their stored value. */

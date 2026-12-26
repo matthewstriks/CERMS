@@ -10,6 +10,10 @@ describe('bundled support documentation', () => {
   it('covers each feature area with complete, uniquely identified process guides and all staff permission labels', () => {
     const required = [
       'getting-started',
+      'training',
+      'training-management',
+      'pagination',
+      'activity-history',
       'service-status',
       'app-details',
       'login',
@@ -18,6 +22,9 @@ describe('bundled support documentation', () => {
       'account-password',
       'business-access',
       'theme-sounds',
+      'desktop-notifications',
+      'workstation',
+      'window-recovery',
       'members-search',
       'member-new',
       'member-duplicates',
@@ -68,6 +75,7 @@ describe('bundled support documentation', () => {
       'report-export',
       'daily-email',
       'updates',
+      'announcements',
       'installation',
       'installation-email',
       'local-ai',
@@ -94,8 +102,29 @@ describe('bundled support documentation', () => {
   })
   it('retrieves the right guide for new features and day-to-day support processes', () => {
     const questions: [string, string][] = [
+      ['How do I lock CERMS after idle time or wake from sleep and refresh permissions?', 'workstation'],
+      ['Can I get desktop notifications for unread messages, expiring rentals and completed downloads?', 'desktop-notifications'],
+      ['What happens if I open CERMS twice and launch a second instance?', 'getting-started'],
+      ['Ollama is installed and open in Windows but setup is stuck. How do I check the connection?', 'local-ai'],
+      ['What does the Preparing your workspace loading screen preload at startup?', 'login'],
+      ['How do I complete the manager owner training course for product creation and staff accounts?', 'training-management'],
+      [
+        'AI Start setup says Redirect was cancelled downloading the installer. What do I do?',
+        'local-ai',
+      ],
+      [
+        'How do I publish an announcement banner with a download link for older versions?',
+        'announcements',
+      ],
+      ['Who had the hourly rental with assigned room number 50 in the past?', 'activity-history'],
+      ['How do I use Next and Previous to browse lists of 50 results per page?', 'pagination'],
+      [
+        'How do staff practice in training mode with a sample database and walkthrough?',
+        'training',
+      ],
       ['How do I remove the CERMS Assistant model download?', 'assistant-remove'],
       ['Why are the login Services indicators yellow?', 'service-status'],
+      ['What is the colored dot next to dark mode in the toolbar?', 'service-status'],
       ['Where can I copy app details and see the version?', 'app-details'],
       ['How do I refund part of a sale?', 'refunds'],
       ['Can I keep a rental active when refunding it?', 'refund-services'],
@@ -112,6 +141,7 @@ describe('bundled support documentation', () => {
       ['How do I preview the error notification sound?', 'theme-sounds'],
       ['How do I email a receipt to an edited address?', 'receipt-email'],
       ['How do I print a recipet on the Rongta RP326?', 'receipt'],
+      ['How do I reopen a crashed or frozen window and restore my saved cart?', 'window-recovery'],
       ['What do I do with an uncertain pending sale after losing connection?', 'order-recovery'],
       ['How do I record a cash drop?', 'cash-drop'],
       ['How do I close another cashier register?', 'register-manager'],
@@ -129,6 +159,7 @@ describe('bundled support documentation', () => {
       ['Who receives my AI conversation when I close the support window?', 'ai-conversations'],
       ['Does a support ticket create a GitHub issue?', 'support-tickets'],
       ['How do I check for updates on my Mac?', 'updates'],
+      ['What does the download progress bar on the taskbar or Dock icon show?', 'updates'],
     ]
     for (const [question, id] of questions) {
       const result = findSupportArticles(question)

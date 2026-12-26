@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMembershipSession } from '../lib/membership-session'
 import { money } from '../lib/data'
@@ -39,15 +40,19 @@ export default function Products() {
   } | null>(null)
   const active = useRef(true),
     pending = useRef(false)
-  async function load(reset = true) {
+  async function load(reset = true, initial = false) {
     if (!client || pending.current) return
     pending.current = true
+    if (reset) {
+      productPage.reset()
+      categoryPage.reset()
+    }
     setBusy(true)
     setError('')
     try {
       const [cats, page] = await Promise.all([
-        reset ? client.categories() : Promise.resolve(null),
-        client.products(reset),
+        reset ? client.categories(initial ? 'reuse' : 'fresh') : Promise.resolve(null),
+        client.products(reset, initial),
       ])
       if (active.current) {
         if (cats) setCategories(cats)
@@ -69,18 +74,11 @@ export default function Products() {
   }
   useEffect(() => {
     active.current = true
-    void load()
+    void load(true, true)
     return () => {
       active.current = false
     }
   }, [client])
-  if (!allowed || !client)
-    return (
-      <section className="panel">
-        <h2>Business admin access required</h2>
-        <p>Ask the owner to enable product editing or deletion for your staff account.</p>
-      </section>
-    )
   const names = new Map(categories.map((c) => [c.id, c.data.name]))
   const query = search.trim().toLowerCase()
   const rows = products.filter(
@@ -91,6 +89,18 @@ export default function Products() {
         v.toLowerCase().includes(query),
       ),
   )
+  const productPage = useListPage(
+    rows,
+    JSON.stringify([reader?.uid, reader?.club, search, category, status]),
+  )
+  const categoryPage = useListPage(categories, `${reader?.uid}:${reader?.club}`)
+  if (!allowed || !client)
+    return (
+      <section className="panel">
+        <h2>Business admin access required</h2>
+        <p>Ask the owner to enable product editing or deletion for your staff account.</p>
+      </section>
+    )
   return (
     <>
       <div className="toolbar">
@@ -193,7 +203,7 @@ export default function Products() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ id, version, data: p }) => (
+                {productPage.rows.map(({ id, version, data: p }) => (
                   <tr key={id}>
                     <td>
                       <strong>{p.name}</strong>
@@ -256,14 +266,16 @@ export default function Products() {
           <p className="page-note">
             {products.length} products loaded.
             {more
-              ? ' Filters apply to loaded products. Load more to include the rest of the catalog.'
+              ? ' Filters apply to loaded products. Use Next to include more of the catalog.'
               : ''}
           </p>
-          {more && (
-            <button disabled={busy} onClick={() => void load(false)}>
-              Load more products
-            </button>
-          )}
+          <ListPagination
+            page={productPage}
+            label="products"
+            more={more}
+            loadMore={() => load(false)}
+            disabled={busy || !!editor}
+          />
         </>
       )}
       {loaded && tab === 'categories' && (
@@ -278,7 +290,7 @@ export default function Products() {
               </tr>
             </thead>
             <tbody>
-              {categories.map((c) => (
+              {categoryPage.rows.map((c) => (
                 <tr key={c.id}>
                   <td>
                     <span
@@ -304,6 +316,9 @@ export default function Products() {
           </table>
           {!categories.length && <p className="empty">No categories yet.</p>}
         </div>
+      )}
+      {loaded && tab === 'categories' && (
+        <ListPagination page={categoryPage} label="categories" disabled={busy || !!editor} />
       )}
       {deleting && (
         <DeleteConfirmation

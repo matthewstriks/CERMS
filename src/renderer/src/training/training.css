@@ -1,0 +1,156 @@
+.training-banner {
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: 60px;
+  box-sizing: border-box;
+  padding: 10px 20px;
+  background: #fff2d3;
+  border-bottom: 1px solid #d9bc7e;
+  color: #60430d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.training-banner > div,
+.training-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.training-banner span {
+  font-size: 12px;
+}
+.training-banner button {
+  background: #fffaf0;
+  color: #60430d;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.training-live {
+  padding-top: 60px;
+}
+.training-app .sidebar {
+  top: 60px;
+  height: calc(100vh - 60px);
+}
+.training-app .topbar {
+  top: 60px;
+}
+.training-guide {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 360px;
+  max-height: calc(100vh - 100px);
+  z-index: 55;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 15px 60px #132a3030;
+  display: flex;
+  flex-direction: column;
+}
+.training-guide > header {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.training-guide h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.training-guide-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.training-guide-tabs button {
+  font-size: 12px;
+  flex: 1;
+}
+.training-guide-content {
+  padding: 16px;
+  overflow: auto;
+}
+.training-guide p {
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.training-guide section {
+  margin-bottom: 20px;
+}
+.training-guide h3 {
+  font-size: 15px;
+}
+.training-guide h4 {
+  font-size: 14px;
+  margin-top: 0;
+}
+.training-guide button {
+  font-size: 12px;
+}
+.training-guide details {
+  margin-top: 16px;
+}
+.training-checklist-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 5px;
+}
+.training-exercise,
+.training-success {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.training-exercise.done,
+.training-success {
+  background: var(--surface-soft, #eef6f0);
+  border-color: #72a585;
+}
+.training-exercise button {
+  display: block;
+  margin-top: 10px;
+}
+.training-chat-log {
+  max-height: 220px;
+  overflow: auto;
+}
+.training-chat {
+  padding: 10px;
+  background: var(--surface-soft, #f2f5f2);
+  border-radius: 7px;
+}
+.training-chat.you {
+  margin-left: 24px;
+}
+.training-guide form {
+  display: grid;
+  gap: 8px;
+}
+.training-guide input {
+  background: var(--surface, #fff);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.training-error {
+  position: fixed;
+  top: 64px;
+  left: 260px;
+  z-index: 70;
+  background: #fff1ef;
+  padding: 12px;
+}

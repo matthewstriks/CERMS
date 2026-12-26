@@ -8,6 +8,105 @@ these notes under the new version automatically.
 
 <!-- Add changes for the next version here. -->
 
+## 5.0.0-alpha.14
+
+### Added
+
+- Choose desktop notifications for unread staff messages, expiring rentals and
+  completed downloads in Settings. Alerts start off and are saved per account
+  on each computer. Rental reminders can appear 5, 10, 15 or 30 minutes ahead.
+- Track CERMS updates, the Ollama installer and the Assistant model on the
+  Windows taskbar or Mac Dock. App updates take priority during overlapping
+  downloads.
+- Use Lock now in Settings, or require your CERMS password after sleep, screen
+  lock or a period of inactivity. Automatic password locking is optional.
+- A recovery dialog offers help after a window crashes or stays unresponsive
+  for 15 seconds. Reopen the workspace and sign in to the same account and
+  business on this computer to restore your saved cart.
+- CERMS automatically emails private technical reports to support after crashes,
+  prolonged freezes and unexpected exits. Offline reports wait for a connection.
+  Reports exclude customer information, payment details, screenshots and logs.
+
+### Improved
+
+- An animated startup screen appears while CERMS prepares recent members and,
+  when permitted, products and categories. Frequently used lists open faster.
+- Select the green, yellow or red dot beside dark mode to check service status
+  without leaving your current screen.
+- After wake or screen unlock, CERMS refreshes the connection, business access,
+  staff permissions and rental timers before work resumes. If verification
+  fails, you can retry or sign out.
+- Pending sales and refunds now check for a matching receipt before retrying.
+  CERMS opens an existing receipt without resubmitting the transaction. A
+  failed check keeps the request pending.
+
+### Fixed
+
+- Opening CERMS again brings the existing window forward and preserves your work.
+- Improved Ollama detection on Windows, including virtual machines. If setup
+  stalls after installation, use Check connection to retry detection.
+
+## 5.0.0-alpha.13
+
+### Added
+
+- Firebase-backed announcement banners with optional links, owner controls in
+  Settings, public/business audiences, scheduling and platform targeting. Manual
+  update notices show only below their target installed version, with separate
+  Mac/Windows download links and a preview before publication.
+
+- Dedicated History with sales/payment records and searchable past activity,
+  including member names, rental products, exact room/number assignments, visit
+  dates and status. Searches include older saved records and 50-result pages.
+
+- Previous/Next pagination with up to 50 results per page across member, history,
+  catalog, staff, register, report and supporting lists. Member visit/order
+  histories page independently; active Admissions & rentals stay visible together.
+
+- Staff training uses the actual live screens, including the full member form,
+  POS and checkout, with an isolated prefilled practice database. Employee lessons
+  cover daily shift work; manager/owner lessons add product, membership, rental
+  and staff creation. The guide checks completed practice outcomes. After full
+  completion, Training leaves the top bar and stays in Settings for retakes;
+  completion is remembered per user/business on this computer.
+
+### Fixed
+
+- Restored signed and notarized Mac installers and publication to the Mac
+  automatic-update feed.
+
+- Fixed CERMS Assistant setup failing with “Redirect was cancelled” when GitHub
+  redirects the Ollama installer download to its official delivery server.
+  Trusted redirects, checksum verification and interrupted-download resume remain
+  enforced on Windows and Mac.
+
+- History no longer displays POS setup/sale tabs or initializes an order draft.
+
+## 5.0.0-alpha.12
+
+### Improved
+
+- One-click CERMS Assistant setup downloads, verifies and opens the official
+  Ollama installer, then detects Ollama and downloads the AI model automatically.
+  No browser navigation, command typing, account creation or model selection is
+  needed. Includes separate progress, pause/continue, retry, installer reopening
+  and Set up later, with existing installations and downloaded files reused.
+- Assistant answers now use the signed-in user's freshly checked business
+  permissions. Guidance distinguishes allowed actions from missing rights,
+  preserves owner-only restrictions and includes an expandable Permissions for
+  this answer snapshot. Changed, unavailable and signed-out access never reuse
+  an older permission grant.
+- Bug reports now include timestamped process history covering sign-in, members,
+  check-in/rentals, registers, checkout, products, staff, settings and reports.
+  Logs distinguish completed steps, failures and canceled work, retain recent
+  history across restarts and omit credentials, customer form contents and
+  payment values.
+
+### Fixed
+
+- Prevented older assistant setup responses from replacing newer progress or
+  paused state during fast downloads and retries.
+
 ## 5.0.0-alpha.11
 
 ### Added

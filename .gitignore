@@ -8,3 +8,6 @@ artifacts/
 *.log
 coverage/
 prompts-to-run
+
+# Local desktop signing certificates, keys and credential files.
+/private-signing/

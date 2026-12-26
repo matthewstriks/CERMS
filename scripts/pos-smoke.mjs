@@ -204,7 +204,10 @@ async function expandCategories(page) {
 }
 const env = { ...process.env, ELECTRON_RENDERER_URL: '' }
 delete env.ELECTRON_RUN_AS_NODE
-const app = await electron.launch({ args: ['.', '--mute-audio'], env, timeout: 20000 }),
+const recovery = process.argv.includes('--recovery')
+  ? await (await import('./recovery-flow.mjs')).recoveryFixture()
+  : null
+const app = await electron.launch({ args: [recovery?.dir ?? '.', '--mute-audio'], env, timeout: 20000 }),
   errors = []
 let originalDraft
 let saleCalls = 0,
@@ -546,7 +549,11 @@ try {
     item.click()
   })
   await expect(page.getByText('Your register is open')).toBeVisible()
-  if (installationSmoke) {
+  if (recovery) {
+    const { recoveryFlow } = await import('./recovery-flow.mjs')
+    await recoveryFlow(app, page, () => saleCalls, fixture.commits)
+    assert.deepEqual(errors, [])
+  } else if (installationSmoke) {
     await expect.poll(() => app.evaluate(() => globalThis.installationReports.length)).toBe(1)
     assert.equal(await app.evaluate(() => globalThis.installationReports[0].split('.').length), 3)
     await page.getByRole('link', { name: 'Registers', exact: true }).click()
@@ -1688,7 +1695,6 @@ try {
     })
     await expect(page.getByRole('button', { name: 'Close my register' })).toBeVisible()
     await page.getByRole('link', { name: 'Point of sale', exact: true }).click()
-    await page.getByRole('button', { name: 'Retry / retrieve saved receipt' }).click()
     const receipt = page.getByRole('dialog', { name: 'Sale receipt', exact: true })
     await expect(receipt).toBeVisible()
     await expect(receipt.locator('pre')).toContainText('Change: $10.00')
@@ -1697,7 +1703,7 @@ try {
     await receipt.getByRole('button', { name: 'Print receipt', exact: true }).click()
     await expect(receipt.getByText('Receipt sent to the printer.')).toBeVisible()
     assert.equal(await app.evaluate(() => globalThis.receiptPrints.length), 1)
-    assert.equal(saleCalls, 2)
+    assert.equal(saleCalls, 1)
     assert.equal(fixture.commits(), 1)
     assert.equal(docs.get(`system/${club}/registerTotals/${registerId}`).expectedCashCents, 11000)
     await mkdir('artifacts', { recursive: true })
@@ -1738,7 +1744,7 @@ try {
     )
   }
 } finally {
-  if (originalDraft !== undefined)
+  if (!recovery && originalDraft !== undefined)
     await (
       await app.firstWindow()
     )
@@ -1752,4 +1758,5 @@ try {
       )
       .catch(() => {})
   await app.close()
+  await recovery?.clear()
 }

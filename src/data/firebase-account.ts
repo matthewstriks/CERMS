@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -14,7 +16,7 @@ export interface AccountDetails {
   emailVerified: boolean
   version: string
 }
-export function createAccountSettings(uid: string) {
+function live_createAccountSettings(uid: string) {
   const { auth } = getFirebaseServices()
   const user = () => {
     const u = auth.currentUser
@@ -49,7 +51,7 @@ export function createAccountSettings(uid: string) {
     if (user() !== u) throw Error('Your session changed. Sign in again.')
     return u
   }
-  return {
+  return instrumentOperations('account', {
     async get() {
       await user().reload()
       return call<AccountDetails>({ action: 'get' })
@@ -75,7 +77,7 @@ export function createAccountSettings(uid: string) {
       const u = await reauthenticate(password)
       await updatePassword(u, next)
     },
-  }
+  })
 }
 export function accountError(failure: unknown): string {
   const code = (failure as { code?: string })?.code
@@ -101,4 +103,13 @@ export function accountError(failure: unknown): string {
   if (code?.startsWith('auth/'))
     return 'Account change could not be confirmed. Reload your account and try again.'
   return failure instanceof Error ? failure.message : 'Unable to update your account.'
+}
+
+export function createAccountSettings(
+  ...args: Parameters<typeof live_createAccountSettings>
+): ReturnType<typeof live_createAccountSettings> {
+  const practice = practiceService('createAccountSettings', args)
+  return practice === undefined
+    ? live_createAccountSettings(...args)
+    : (practice as ReturnType<typeof live_createAccountSettings>)
 }

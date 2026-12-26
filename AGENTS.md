@@ -1,5 +1,288 @@
 # Firebase protection — explicit user requirement
 
+## Future Migration Manager — December 26, 2026
+
+The user requested a planning note only. See [CERMS Migration Manager](docs/MIGRATION-MANAGER.md)
+before planning a future import. The Z SA (`TheZSATX`) is the first proposed
+business. Leave Club Pittsburgh untouched. The user accepts read-only history
+for older transactions. This note authorizes no implementation, migration,
+deployment, business switch, release or changes to either database or Storage.
+
+## Desktop alpha.13 release — November 18, 2026
+
+The user explicitly requested validating the prepared local signing files,
+updating the next changelog and uploading/releasing both desktop platforms.
+Version 5.0.0-alpha.13 was built once, Windows x64 and universal Mac were packaged,
+and both were published to the existing isolated CERMS 5 release bucket. Both
+public alpha feeds now advertise .13. Mac signing/private-key/expiry and Apple
+authentication passed; the targeted cerms5-notary profile was restored using
+Apple's secure prompt. Signing used the local P12 and notarization used that
+profile, with no secrets printed or put into command arguments. Apple accepted
+notarization, the ticket was stapled, and Gatekeeper accepted the Mac app.
+
+The release includes the shared live-screen role courses, History/rental lookup,
+pagination, announcements and Ollama redirect fix. Fourteen scoped release and
+publisher checks, typecheck/build, package metadata/private-file exclusion and
+public hash/feed/range checks passed. Earlier scoped feature checks were reused;
+no broad rerun, real business test writes or physical installer tests occurred.
+Read-only Firebase comparison verified existing rules, databases/indexes,
+functions and legacy/private image bucket settings unchanged. No backend deploy,
+Auth mutation or legacy Storage write occurred. Exact evidence is in
+docs/DESKTOP-ALPHA13-RELEASE.json. Preserve all immutable .12/.13 objects and do
+not replace them with a rebuild. Future releases still require a new explicit
+release request; the saved credentials do not authorize automatic publication.
+
+## Persistent local Mac signing files — November 18, 2026
+
+The user requested a fresh signing setup with files kept in this project and
+ignored by Git. `private-signing/` is root-ignored; its `mac-signing.env` and
+`cerms-developer-id.p12` are private local credentials, never source/assets.
+The blank tracked template is `config/mac-signing.env.example`; instructions
+are in docs/DESKTOP-RELEASES.md. Reuse the existing valid Developer ID Application
+certificate/team `XHRFRBM2Z2`; do not revoke certificates or change the team as
+part of starting the configuration over. Read credential files programmatically
+only when needed; never display their values, dump Keychain contents, put secrets
+in command arguments/logs, or embed them in desktop/VITE configuration. Load the
+file explicitly into a later authorized release process; it is not auto-loaded.
+Credential setup/checks do not authorize packaging, versioning or publication.
+
+## Shared live-screen training and role courses — November 18, 2026
+
+The user requested identical live forms/POS in training, separate employee and
+manager/owner courses, management creation exercises, and removing the top entry
+after full completion while keeping Settings retakes. This supersedes the earlier
+simplified training screens and twelve-tab/four-exercise course. Render the actual
+App/features with local practice adapters and the existing injected business
+handlers. Preserve the nonpersistent isolated partition, no preload/privileged
+IPC, external-network denial, synthetic records and live-session protection.
+Employee courses omit catalog/staff/settings lessons and actions; advanced
+courses simulate owner capabilities locally without granting live rights.
+Membership/staff creation retain their actual live owner/business restrictions.
+
+Course v2 requires every applicable reviewed tab and successful saved outcome
+(employee: 8 lessons/5 exercises; advanced: 12/10). Native completion evaluation
+must verify the local proof before returning completion. Remember only a local
+per-user/business/course/version marker in the live profile, never a Firebase
+profile field. Partial courses keep the top entry; completed courses hide it and
+remain in Settings. Fresh retakes/reset preserve earlier completion. No Firebase
+deployment, production writes, real Auth accounts, emails/print/installer actions,
+desktop release/package/publication or version bump is authorized by this change.
+See docs/STAFF-TRAINING.md and both training help guides.
+
+Verified with 21 focused practice/help checks, 25 live-service/read-only checks,
+TypeScript/build and complete synthetic management and employee Electron courses.
+Both courses verified completion/Settings/reload/retake/per-user behavior and
+session/network/native-menu isolation with zero external practice requests,
+production writes or real output. Reuse this build for further scoped review.
+
+## Guided-installer redirect repair — November 18, 2026
+
+The user reported Start setup failing with “Redirect was cancelled” at the installer-download stage. Replace only the incompatible Electron `net.fetch` manual-redirect transport with the scoped GET-only `net.request` response bridge; expose redirects for the existing destination allowlist before each next request. Preserve omitted credentials, system proxies, bounded streaming, deadlines/cancellation, redirect limits, size/range/SHA-256 verification, cached retries and normal OS installer prompts. Do not enable automatic unvalidated redirects, arbitrary renderer URLs, silent installation or security bypasses. Verify the exact old failure and fixed Windows/Mac asset paths with real Electron against loopback synthetic fixtures, plus setup-only UI and focused help checks. No real installer/model/native actions, Firebase changes, production writes, packaging/publication or version bump. Current installed clients require a deliberately requested release for the fix; manual official Ollama installation followed by Retry setup is the no-command-prompt workaround. See docs/ASSISTANT-SETUP.md.
+
+## Firebase announcement banners — November 18, 2026
+
+The user requested Firebase-managed banner announcements with optional links, including manual-update notices shown only on older installed versions, plus general messages. The prepared `desktopAnnouncements` callable uses only named `cerms`: public records at `desktopAnnouncements/global/messages/{uuid}` and private current-business records at `system/{business}/announcements/{uuid}`. Only the fixed owner UID manages drafts/publishing/version-checked edits/pausing; verified saved business gates private reads/management. Global content is public including login. Preserve direct-desktop-write denial and all existing profile/Auth/Storage/rules/index behavior. No live test notices, seeds, migrations, deletes or automatic installer execution. Standing compatible Firebase deployment authorization applies to this new callable only. Desktop packaging/release/version increment remains separately requested; customers need an initial release containing banner support before remote notices can work. See docs/ANNOUNCEMENTS.md and deployment evidence after verification.
+
+Deployed only `functions:cerms-staff:desktopAnnouncements` under standing authorization on November 18, 2026; verified ACTIVE with a successful anonymous read-only list. Evidence: `docs/ANNOUNCEMENTS-DEPLOYMENT.json`. All pre-existing functions, rules/indexes (baseline remains `firebase/releases/discounts-2026-11-17.rules`), both database configurations, bucket/IAM/secret policies and schedules were verified unchanged. Thirteen focused client/server checks, three help checks, typecheck/build and the intercepted disposable-profile announcement flow passed. Login/private visibility, full source pagination, platform-specific links, drafts/publish/pause, dismissal/revision, version preview, trusted-window IPC and hiding at the target installed version were verified. Editor/banner layouts were visually reviewed. No production notices, customer/account changes, browser/installer actions, emails, desktop packaging/publication or version increment.
+
+## Dedicated History and rental lookup — November 18, 2026
+
+The user requested removing POS controls from History and adding searchable past
+activity by member, rental product and assignment. History has only Sales &
+payments and Activity & rentals; preserve its independent route and POS draft
+isolation. The read-only named-cerms reader scans same-business saved activity in
+50-document batches, including legacy rental array fields, with match cursors,
+progress and cancellation. Do not restrict the lookup to loaded rows, add a
+silent source cap, conflate assignment 50 with 150, query the legacy default
+database, or change active Admissions & rentals. Existing permissions remain.
+Saved visit/current-profile/same-business receipt identities are labeled; missing
+names and unresolved member filters remain explicit. No names/times/assignment
+revisions may be invented. Training uses local sample activity only. No backend,
+rules/index deployment, production writes or release/version bump is requested.
+See docs/ACTIVITY-HISTORY.md and docs/help/activity-history.md.
+
+Verified with 18 focused history/training/help checks, typecheck/build and the
+disposable intercepted `--history-only` Electron flow. It covered 105 older
+matches, 50/50/5 pages, exact product/assignment behavior, saved/current/deleted/
+foreign identities, cancel/retry, explicit unresolved-name filters, preserved POS
+drafts and the training lookup. No production writes or deployment occurred.
+
+## Fifty-result list pages — November 18, 2026
+
+The user requested pagination throughout the app, capped at 50 results per page,
+except Admissions & rentals. Keep active visit displays/services unchanged.
+Preserve shared Previous/Next controls, scope/filter resets, complete aggregates,
+exports, carts/receipts, read-only named-cerms member/history cursors and current
+permission gates. Member history sections page independently without truncating
+older records. Required notes/duplicate review must reach the last page; chat read
+receipts must not acknowledge newer unseen messages while browsing older pages.
+Use synthetic/intercepted checks only. No Firebase/rules/index deployment, live
+test writes or desktop release/version increment is authorized by this change.
+See docs/PAGINATION.md and docs/help/pagination.md.
+
+Verified with 25 focused pagination/cursor/help/report checks, typecheck/build and
+disposable-profile Electron checks using 105 records per list. Main lists,
+independent histories, notes/files, favorites, conversations/message search,
+recipient selection and training traversed bounded pages with no production
+writes. Older-message pages preserved unread state; latest visible/focused pages
+resumed acknowledgements. Reuse the existing build for further scoped checks.
+
+## Staff training — November 18, 2026
+
+The user requested a prefilled training database, walkthrough chat, tab guide and
+staff scenarios. Training uses a separate local IndexedDB database in a fresh
+nonpersistent Electron partition, never a live Firebase database. Preserve its
+no-preload boundary, external-network denial, CSP and synthetic-only fixtures.
+Training roles and actions must never call live services, change permissions,
+create Auth accounts, send messages/emails, print or write production records.
+The live window is hidden during training and restored on exit with its session
+unchanged. Closing training clears its data/progress; resetting requires the
+in-product confirmation. The offline guide needs no Ollama/model installation.
+The twelve-tab tour and four exercises verify saved practice outcomes. Simplified
+training views must not claim unavailable live workflows. See docs/STAFF-TRAINING.md
+and docs/help/training.md. This feature does not authorize release packaging,
+versioning, publication, Firebase deployment or seeding a remote training database.
+
+Eight focused training checks, three help checks, typecheck/build and the isolated
+Electron/IndexedDB training flow passed. Native New Member/New Order commands
+must remain disabled throughout training, including when live availability
+changes, and restore current availability on exit. Tests verified all lessons and
+scenarios, split tender, fulfillment, reset/reload, roles/settings, fresh re-entry,
+process logging and live-session/storage preservation with zero live mutations.
+
+## Desktop alpha.12 release — November 18, 2026
+
+The user explicitly requested changelog updates and publishing Windows and Mac
+updates to test the guided installer. Version/lock/changelog are now alpha.12,
+with one shared build reused for packaging. The real Windows installer, blockmap
+and immutable version manifest were uploaded to the existing isolated release
+bucket and publicly hash/range verified. The user subsequently reported that
+alpha.11 was not receiving the update. Both public feeds still advertised .11;
+the Windows feed was then advanced independently to .12 under the original
+release request. The Mac feed remains .11 pending notarization. Preserve the
+original immutable public Windows files; never overwrite alpha.12 artifacts.
+
+The current local Windows .12 installer/blockmap/manifest have different bytes
+from the uploaded originals (release notes match). Do not publish those local
+rebuilt files or blindly run the combined upload command. Windows publication
+used the original public version manifest and artifacts, checking all three
+against the recorded original hashes/sizes before the existing publisher ran.
+Public Windows feed, installer hashes and byte ranges were verified; Mac feed
+bytes and existing Firebase metadata remained unchanged. No new packaging,
+version increment or database writes were performed. When completing Mac,
+preserve the already-announced Windows manifest and original public artifacts.
+
+Signing identities are installed and `~/Downloads/cerms-developer-id.p12` exists,
+as the user indicated. This session has no exported Apple notarization login, and
+the targeted `cerms5-notary` Keychain-profile check found no saved item. A broad
+Keychain metadata search was rejected by automatic approval review; do not retry
+or bypass that search. Never inspect shell history or retrieve unrelated secrets.
+The targeted profile was checked again after the update report and remains
+missing; the current Mac bundle also has no stapled ticket. The user must supply
+a release environment-file location/profile name or save the
+notarization profile locally; never request passwords in chat.
+
+The universal Mac app was prepared with the installed RocMTSSolutions Developer ID
+identity using deferred notarization (`--mac dir --universal`, only for local
+staging). Final publication still requires strict Developer ID and notarization
+verification. Once the login is available, notarize/staple the existing app, package
+DMG/ZIP from that prepackaged app, verify both platform assets, then publish both
+feeds with the exact staged Windows artifacts. Never announce an unnotarized or
+unsigned Mac package. Release tooling now accepts `CSC_NAME` with
+`APPLE_KEYCHAIN_PROFILE` in addition to the previous certificate/password inputs.
+No credentials are embedded in the app or recorded here. Evidence/status:
+`docs/DESKTOP-ALPHA12-RELEASE.json`; compatibility metadata was verified unchanged.
+
+## Guided Ollama installation — November 18, 2026
+
+The user explicitly requested building the proposed easy guided installer. A
+deliberate trusted assistant-window Start setup may download/verify/open ONLY the
+official Windows/Mac Ollama installer and automatically download the fixed local
+model afterward. This supersedes the browser-only setup restriction for this flow.
+No installation/download may start merely by opening the assistant or Settings.
+Preserve normal installer/OS prompts, existing-runtime/model reuse, published
+SHA-256 and size verification, HTTPS official-release redirect restrictions,
+private checksum-named cache/resume, cancellation and fail-closed opening.
+Renderer questions must never supply installer URLs/paths/flags. Native launches
+use fixed known GUI paths or verified private-cache files only. Preserve Windows
+Internet-zone/macOS quarantine marking; never remove quarantine, run install
+scripts or silent installers, elevate privileges or bypass OS checks.
+
+Pause/Continue/Retry and Set up later must remain usable. Closing or changing
+account/business cancels CERMS setup; an already-open normal installer remains
+under the user's control. Keep setup separate from Firebase/customer data and
+retain permission-aware support, fixed local-model/no-cloud behavior, model-only
+removal and independent bug reporting. All test installer/model bytes, native
+launches/commands and cloud/email effects must be synthetic or intercepted; never
+install real software or download a real model as a test. No Firebase deployment,
+desktop release packaging/publication or version increment is requested. See
+`docs/ASSISTANT-SETUP.md` and updated customer-facing setup/removal guides.
+
+Verification passed 31 scoped synthetic/help checks, TypeScript/build and the
+intercepted assistant/permission smoke flow, including deferred setup, download
+failure/retry, reopen, pause/cache resume and automatic runtime/model detection.
+Screens were visually reviewed. Preserve transport revision ordering so stale IPC
+replies cannot overwrite newer setup state. Native installer/model downloads,
+commands/launches and email delivery were mocked; no real installation, Firebase
+change, desktop package/publication or version increment was performed.
+
+## Permission-aware CERMS Assistant — November 18, 2026
+
+The user requested support that knows all of the current user's permissions and
+uses them to explain whether the requested action is allowed. This authorizes
+fresh read-only own-profile and own-current-business staff-permission lookups in
+named cerms for each question. Only normalized capability booleans and derived
+owner/Dev/new-member-creation status may reach the local model; never send names,
+emails, UIDs, business IDs, tokens, raw documents or customer data. Preserve the
+existing effective-permission defaults, fixed UID owner and owner-in-Dev creation
+gate. All actual actions remain protected by existing rules/server checks.
+
+Validate context against the active chat UID/business, reject account/business
+changes, time out/cancel failed checks and never reuse old grants. Signed-out or
+unavailable context must not confirm staff rights. Refresh every question; omit
+older model history when access changes. Keep the per-answer permission snapshot
+visible on demand. Raw permission maps stay in memory and are excluded from the
+existing evaluation-email/outbox schema and process diagnostics. This does not
+authorize changing any permissions, profiles, Auth, Firebase rules or backend
+services. Use synthetic/intercepted verification only. See
+`docs/LOCAL-AI-SUPPORT.md` and `docs/help/local-ai.md`; no desktop release/version
+change or Firebase deployment is needed for this feature.
+
+Verification passed 24 scoped synthetic checks, TypeScript/build and
+`node scripts/assistant-smoke.mjs --permissions` with mocked grants/revocations,
+failed reads, signed-out support, snapshot display and unchanged evaluation email
+payloads. Layout was visually reviewed. No production data, real inference/emails,
+Firebase deployment, desktop package/publication or version increment occurred.
+
+## Application process diagnostics — November 18, 2026
+
+The user requested process logging throughout CERMS so support reports show the
+steps leading to an error and which operations completed. Preserve the shared
+metadata-only lifecycle logger and bounded private local journal (400 events,
+seven-day filtering while the app runs). Service boundaries cover login,
+members/creation/check-in, rentals, registers, POS, catalog, staff, settings,
+reports and desktop actions. Keep check-in/order preparation separate from
+server-confirmed fulfillment, and checkout commit separate from receipt loading.
+Unconfirmed/canceled operations must never be relabeled as successful writes.
+
+Never serialize credentials, raw error/console text, request/response payloads,
+member/customer forms, payment values, notes/messages, file contents or AI chats
+into process diagnostics. Only safe codes, source basename/positions and validated
+opaque checkout request UUIDs are permitted alongside lifecycle metadata. Do not
+add business/profile writes or automatic remote log uploads. Bug reports reuse
+the existing private diagnostic field and stable opening-time snapshot for retry;
+logs remain excluded from public issues. Renderer events require the trusted
+workspace main frame; other windows cannot inject history. Logging/storage
+failure must not change application operation results or write/retry behavior.
+
+Use `npm run test:diagnostics` and the intercepted disposable-profile
+`scripts/diagnostics-smoke.mjs`, reusing a needed desktop build. Synthetic lifecycle,
+privacy, persistence, recovery, checkout/check-in/settings tests and focused
+existing register/report/assistant/update/help checks passed, as did TypeScript,
+build and intercepted support delivery/restart checks. No Firebase deployment,
+production tests, real emails/printing, release packaging or version increment.
+See `docs/PROCESS-DIAGNOSTICS.md` and `docs/help/support-tickets.md`.
+
 ## Release and verification preferences — latest user instruction
 
 Do not package or publish a desktop release, increment a release version, or run release commands unless the user explicitly requests a release. Implementing a feature or fix, and standing Firebase deployment authorization, do not authorize desktop packaging or publication. This supersedes earlier assumptions about shipping each requested update automatically. Leave completed desktop changes for the user's next deliberate release.

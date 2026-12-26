@@ -17,6 +17,12 @@ The existing client can remain in use while the new UI is developed. Before simu
 Potential new features can be prioritized after parity requirements are agreed: faster indexed search, persistent draft handling, improved reconciliation, clearer audit history, and actual event scheduling. None should silently alter existing field meanings or introduce database collections during the skeleton phase.
 
 
+## Future business migration
+
+The [Migration Manager plan](MIGRATION-MANAGER.md) covers The Z SA's operational
+records, searchable read-only history, conflict review, rehearsal, cutover and
+recovery. Start with a synthetic preview. Club Pittsburgh remains out of scope.
+
 ## Overview dashboard direction
 
 Overview retains the shared Admissions & rentals view. Rental-alert cards highlight expired rentals and those ending within five minutes; current-activity counts stay in the existing filters. Quick actions, register status, today's summary, and staff announcements are deferred until their workflows/data sources are implemented. Do not introduce sample dashboard figures or duplicate the admissions implementation.

@@ -2,6 +2,27 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { DesktopApi } from '../shared/desktop'
 
 const api: DesktopApi = {
+  configureWorkstation: (value) => ipcRenderer.invoke('workstation:configure', value),
+  onWorkstationChange: (callback) => {
+    const receive = (
+      _event: Electron.IpcRendererEvent,
+      state: import('../shared/workstation').WorkstationState,
+    ) => callback(state)
+    ipcRenderer.on('workstation:changed', receive)
+    return () => ipcRenderer.removeListener('workstation:changed', receive)
+  },
+  workstationCovered: (revision) => ipcRenderer.send('workstation:covered', revision),
+  lockWorkstation: () => ipcRenderer.invoke('workstation:lock'),
+  completeWorkstationCheck: (revision, times) =>
+    ipcRenderer.invoke('workstation:complete', revision, times),
+  configureNotifications: (value) => ipcRenderer.invoke('desktop:notification-settings', value),
+  testNotification: () => ipcRenderer.invoke('desktop:notification-test'),
+  notifyUnread: (unread) => ipcRenderer.send('desktop:unread', unread),
+  setRentalTimes: (times) => ipcRenderer.invoke('desktop:rental-times', times),
+  getAnnouncements: (token, cursor) => ipcRenderer.invoke('announcements:list', token, cursor),
+  openAnnouncementLink: (request) => ipcRenderer.invoke('announcements:open-link', request),
+  openTraining: (options) => ipcRenderer.invoke('training:open', options),
+  recordDiagnostic: (event) => ipcRenderer.send('diagnostics:event', event),
   openAssistant: () => ipcRenderer.invoke('assistant:open'),
   closeAssistant: () => ipcRenderer.invoke('assistant:close'),
   setAssistantUser: (user) => ipcRenderer.invoke('assistant:user', user),
@@ -9,6 +30,8 @@ const api: DesktopApi = {
   removeAiSupport: () => ipcRenderer.invoke('support-ai:remove'),
   getAiSupportState: () => ipcRenderer.invoke('support-ai:state'),
   setupAiSupport: () => ipcRenderer.invoke('support-ai:setup'),
+  checkAiConnection: () => ipcRenderer.invoke('support-ai:setup-check'),
+  reopenAiInstaller: () => ipcRenderer.invoke('support-ai:setup-reopen'),
   askAiSupport: (question) => ipcRenderer.invoke('support-ai:ask', question),
   cancelAiSupport: () => ipcRenderer.invoke('support-ai:cancel'),
   resetAiSupport: () => ipcRenderer.invoke('support-ai:reset'),

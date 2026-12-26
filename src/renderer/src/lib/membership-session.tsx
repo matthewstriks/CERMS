@@ -2,8 +2,11 @@ import { createContext, useContext, useRef, useState, useLayoutEffect, useEffect
 import type { ReactNode } from 'react'
 import { canSwitchSystems } from '../../../shared/firebase-policy'
 import type { MembershipReader } from '../../../data/membership-contracts'
+import { diagnosticEvent, diagnosticFailure, withDiagnostic } from '../../../shared/diagnostics'
+import { readWorkstationPolicy } from './workstation-policy'
+import { recoveryRoute } from './transaction-recovery'
 
-interface MembershipSession {
+export interface MembershipSession {
   theme: 'light' | 'dark'
   savingTheme: boolean
   themeError: string
@@ -15,8 +18,10 @@ interface MembershipSession {
   connect(email: string, password: string): Promise<void>
   disconnect(): Promise<void>
   refreshProfile(): Promise<void>
+  resumeSession?(previous: MembershipReader, next: MembershipReader): boolean
 }
 const Context = createContext<MembershipSession | null>(null)
+export const MembershipSessionContext = Context
 export function MembershipSessionProvider({ children }: { children: ReactNode }) {
   const [reader, setReader] = useState<MembershipReader | null>(null)
   const [switching, setSwitching] = useState(false)
@@ -82,6 +87,19 @@ export function MembershipSessionProvider({ children }: { children: ReactNode })
           }
         },
         reader,
+        resumeSession(previous, next) {
+          if (
+            operation.current ||
+            activeReader.current !== previous ||
+            previous.uid !== next.uid ||
+            previous.club !== next.club
+          ) return false
+          previous.close()
+          activeReader.current = next
+          setReader(next)
+          setTheme(next.themePreference ?? 'light')
+          return true
+        },
         switching,
         sessionError,
         async switchSystem(systemId) {
@@ -94,6 +112,8 @@ export function MembershipSessionProvider({ children }: { children: ReactNode })
           )
             return
           operation.current = true
+          // Stop answering with the old business context before switching access.
+          await window.desktop.setAssistantUser(null).catch(() => {})
           setSwitching(true)
           setSessionError('')
           reader.close()
@@ -135,16 +155,33 @@ export function MembershipSessionProvider({ children }: { children: ReactNode })
           const client = await import('../../../data/firebase-membership')
           const next = await client.connectMembership(email, password)
           try {
-            await window.desktop.setWindowMode('workspace')
+            await withDiagnostic('session.openWorkspace', () =>
+              window.desktop.setWindowMode('workspace'),
+            )
+            // Arm the native gate before exposing any signed-in controls.
+            await window.desktop.configureWorkstation(readWorkstationPolicy(next.uid))
+            if (new URL(location.href).searchParams.get('recover') === '1') {
+              try {
+                const route = recoveryRoute(next, localStorage)
+                history.replaceState(null, '', location.pathname + '#' + route)
+              } catch {
+                setSessionError(
+                  'The saved order could not be read. Check History before taking any payment.',
+                )
+              }
+            }
             setTheme(next.themePreference ?? 'light')
             setThemeError('')
             setReader(next)
+            diagnosticEvent('session.ready')
             // The requested installation audit is separate from profile/session writes.
             void import('../../../data/firebase-installation')
               .then((module) => module.reportInstallationAfterSignIn(next.uid))
               .catch(() => {})
           } catch (error) {
+            diagnosticFailure('session.openWorkspace', error)
             next.close()
+            await window.desktop.setWindowMode('login').catch(() => {})
             await client.disconnectMembership()
             throw error
           }
@@ -163,6 +200,7 @@ export function MembershipSessionProvider({ children }: { children: ReactNode })
         },
         async disconnect() {
           if (operation.current) return
+          await window.desktop.setAssistantUser(null).catch(() => {})
           setSessionError('')
           reader?.close()
           setReader(null)

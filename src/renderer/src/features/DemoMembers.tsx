@@ -16,7 +16,7 @@ export default function DemoMembers() {
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState<Member | null>(null)
   const { data, loading, error } = useQuery(
-    () => repository.listMembers({ search, status, offset, limit: 5 }),
+    () => repository.listMembers({ search, status, offset, limit: 50 }),
     [repository, search, status, offset],
   )
   return (
@@ -132,7 +132,7 @@ export default function DemoMembers() {
             <div className="table-footer">
               <span>
                 {data.total
-                  ? `${offset + 1}–${Math.min(offset + 5, data.total)} of ${data.total}`
+                  ? `${offset + 1}–${Math.min(offset + 50, data.total)} of ${data.total}`
                   : '0'}{' '}
                 sample members
               </span>
@@ -140,7 +140,7 @@ export default function DemoMembers() {
                 <button
                   aria-label="Previous page"
                   disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - 5))}
+                  onClick={() => setOffset(Math.max(0, offset - 50))}
                 >
                   <ChevronLeft size={16} />
                 </button>

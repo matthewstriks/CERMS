@@ -1,12 +1,97 @@
 import { describe, expect, it } from 'vitest'
-import { createAiSupport, ollamaDownloadPage } from '../src/main/ai-support'
+import { createAiSupport } from '../src/main/ai-support'
 import { findSupportArticles } from '../src/main/support-knowledge'
 import { supportModel, supportTranscript } from '../src/shared/ai-support'
 const json = (value: unknown) => new Response(JSON.stringify(value))
 const installed = { models: [{ name: supportModel }] }
 
 describe('local AI support', () => {
-  it('detects missing Ollama; fixed installer links never accept arbitrary destinations', async () => {
+  it('discovers Windows Ollama on IPv6 loopback and keeps download and verification on it', async () => {
+    const calls: string[] = []
+    let pulled = false
+    const ai = createAiSupport({
+      version: 'synthetic',
+      platform: 'win32',
+      request: async (url, init) => {
+        calls.push(String(url))
+        expect(init?.redirect).toBe('error')
+        if (String(url).startsWith('http://127.0.0.1:')) throw new TypeError('connection refused')
+        if (String(url).endsWith('/tags')) return json(pulled ? installed : { models: [] })
+        pulled = true
+        return json({ status: 'success' })
+      },
+    })
+    expect(await ai.check()).toMatchObject({ runtime: 'available', modelReady: false })
+    expect((await ai.download()).modelReady).toBe(true)
+    expect(calls).toEqual([
+      'http://127.0.0.1:11434/api/tags',
+      ...['tags', 'tags', 'pull', 'tags'].map((path) => 'http://[::1]:11434/api/' + path),
+    ])
+  })
+  it.each([
+    [() => new Response('private detail', { status: 503 }), 'HTTP 503'],
+    [() => new Response('private detail'), 'model list'],
+    [() => json({ models: null }), 'model list'],
+    [
+      () => json({ models: [{ name: supportModel, remote_model: 'private detail' }] }),
+      'cloud model',
+    ],
+  ] as const)(
+    'stops on a responding service with an unusable model list',
+    async (reply, message) => {
+      const calls: string[] = []
+      const ai = createAiSupport({
+        version: 'synthetic',
+        platform: 'win32',
+        request: async (url) => {
+          calls.push(String(url))
+          return reply()
+        },
+      })
+      const result = await ai.check()
+      expect(result).toMatchObject({ runtime: 'unknown', modelReady: false })
+      expect(result.message).toContain(message)
+      expect(result.message).not.toContain('private detail')
+      expect(calls).toEqual(['http://127.0.0.1:11434/api/tags'])
+    },
+  )
+  it('reports a slow Windows service even if the other address refuses the connection', async () => {
+    const ai = createAiSupport({
+      version: 'synthetic',
+      platform: 'win32',
+      request: async (url) => {
+        if (String(url).includes('127.0.0.1')) throw new DOMException('slow', 'TimeoutError')
+        throw new TypeError('offline')
+      },
+    })
+    expect(await ai.check()).toMatchObject({
+      runtime: 'unknown',
+      message: expect.stringContaining('too long'),
+    })
+  })
+  it('does not switch addresses after cancellation or replay a failed pull', async () => {
+    const calls: string[] = []
+    const ai = createAiSupport({
+      version: 'synthetic',
+      platform: 'win32',
+      request: async (url) => {
+        calls.push(String(url))
+        if (calls.length === 1) {
+          ai.cancel()
+          throw new Error('canceled')
+        }
+        if (String(url).endsWith('/pull')) throw new Error('offline')
+        return json({ models: [] })
+      },
+    })
+    await ai.check()
+    expect(calls).toHaveLength(1)
+    await ai.check()
+    expect((await ai.download()).modelReady).toBe(false)
+    expect(calls).toHaveLength(4)
+    expect(calls.every((url) => url.startsWith('http://127.0.0.1:11434/api/'))).toBe(true)
+  })
+  it('detects missing Ollama for the guided setup', async () => {
     const ai = createAiSupport({
       version: 'synthetic',
       request: async () => {
@@ -14,9 +99,6 @@ describe('local AI support', () => {
       },
     })
     expect((await ai.check()).runtime).toBe('missing')
-    expect(ollamaDownloadPage('darwin')).toBe('https://ollama.com/download/mac')
-    expect(ollamaDownloadPage('win32')).toBe('https://ollama.com/download/windows')
-    expect(() => ollamaDownloadPage('https://evil.invalid')).toThrow()
   })
   it('pulls only the fixed local model, handles split progress lines and reuses installed models', async () => {
     let pulled = false,
@@ -49,11 +131,14 @@ describe('local AI support', () => {
       },
     })
     expect((await ai.check()).modelReady).toBe(false)
-    expect((await ai.download()).modelReady).toBe(true)
+    let completions = 0
+    const downloaded = () => { completions++ }
+    expect((await ai.download(downloaded)).modelReady).toBe(true)
     expect(ai.state().busy).toBe(null)
     expect(updates).toContain(100)
-    await ai.download()
+    await ai.download(downloaded)
     expect(pulls).toBe(1)
+    expect(completions).toBe(1)
     expect(ai.state().busy).toBe(null)
   })
   it('never sends a cloud alias, credentials, files or diagnostics to the model; answers cite bundled help', async () => {

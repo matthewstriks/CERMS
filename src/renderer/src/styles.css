@@ -719,6 +719,13 @@ select {
 .table-footer button {
   padding: 6px;
 }
+.list-pagination {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.list-pagination > span {
+  overflow-wrap: anywhere;
+}
 .page-note {
   font-size: 11px;
   margin-top: 20px;

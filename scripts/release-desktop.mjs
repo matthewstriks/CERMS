@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
+import { macSigningInputs, validateMacSigning } from './mac-signing.mjs'
 export const macCredentialNames = [
   'CSC_LINK',
   'CSC_KEY_PASSWORD',
@@ -25,15 +26,10 @@ export function releasePlan({
       'darwin',
       'Windows + Mac releases must run on macOS. Use release:win for a Windows-only release.',
     )
-  const configured = macCredentialNames.filter((name) => env[name])
+  const configured = macSigningInputs.filter((name) => env[name])
   const signed =
     platforms.includes('macos') && (env.CERMS_MAC_SIGNED_RELEASE === '1' || configured.length > 0)
-  if (signed)
-    for (const name of macCredentialNames)
-      assert.ok(
-        env[name],
-        `Mac signing setup is incomplete: configure ${name} before releasing. No version was changed.`,
-      )
+  if (signed) validateMacSigning(env)
   return platforms.map((platform) => {
     const signingEnv = { ...env }
     if (platform === 'windows') {

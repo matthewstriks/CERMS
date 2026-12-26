@@ -12,6 +12,7 @@ import type { CatalogProduct, CatalogRecord } from '../../../../domain/catalog'
 import { findMemberDuplicates } from '../../../../data/firebase-member-duplicates'
 import type { MemberDuplicate, MemberIdentity } from '../../../../domain/member-duplicates'
 import MemberDuplicateDialog, { type DuplicateDecision } from './MemberDuplicateDialog'
+import { diagnosticEvent } from '../../../../shared/diagnostics'
 export default function CreateMemberDialog({
   uid,
   club,
@@ -47,6 +48,7 @@ export default function CreateMemberDialog({
   const creator = useMemo(() => createDevMemberCreator(uid, club), [uid, club])
   useEffect(() => {
     const node = dialog.current
+    diagnosticEvent('memberCreation.opened')
     node?.showModal()
     return () => {
       node?.close()
@@ -55,6 +57,13 @@ export default function CreateMemberDialog({
     }
   }, [])
   function decide(value: DuplicateDecision) {
+    diagnosticEvent(
+      value === null
+        ? 'memberCreation.reviewCanceled'
+        : value === 'new'
+          ? 'memberCreation.confirmedNew'
+          : 'memberCreation.selectedExisting',
+    )
     setReview(null)
     decision.current?.(value)
     decision.current = null
@@ -91,6 +100,11 @@ export default function CreateMemberDialog({
             let matches: MemberDuplicate[]
             try {
               matches = await findMemberDuplicates(reader, draft, abort.current.signal)
+              diagnosticEvent(
+                matches.length
+                  ? 'memberCreation.possibleDuplicates'
+                  : 'memberCreation.noDuplicates',
+              )
             } finally {
               setChecking(false)
             }

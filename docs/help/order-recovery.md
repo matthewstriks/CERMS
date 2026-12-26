@@ -12,8 +12,8 @@ A request can succeed on the server while its response is lost. A connection err
 ## Steps
 
 1. Keep the pending order and its details. Do not clear it, replace it, change accounts/businesses or run a second checkout to test the result.
-2. Check internet and retry using the original order's offered Retry action. Reopening CERMS/POS can restore the saved pending request on the same workstation/account/business.
-3. If already saved, the retry retrieves the same receipt without repeating payment records, inventory changes, discount use, membership time or rental fulfillment.
+2. Reopen Point of sale with the same account, business and computer. CERMS checks for the original receipt and opens it when confirmed. If the server cannot be reached, keep the saved order and reconnect.
+3. If the receipt is still missing, check your payment terminal and cash first. Retry / retrieve saved receipt or Retry same sale checks again and only submits the original request if no receipt is found. Do not charge the customer again.
 4. If the app confirms rejection and permits editing, correct the stated issue, review the cart and resubmit through the offered flow.
 5. If the result remains unknown, contact support with the version, time, business, receipt/order reference if shown and exact error. Keep sensitive customer/payment data out of a public ticket description.
 

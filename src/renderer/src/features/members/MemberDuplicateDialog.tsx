@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useRef, useState } from 'react'
 import type { MemberDuplicate, MemberIdentity } from '../../../../domain/member-duplicates'
 import type { Member } from '../../../../domain/legacy'
@@ -14,6 +15,7 @@ export default function MemberDuplicateDialog({
   matches: MemberDuplicate[]
   onDecide(decision: DuplicateDecision): void
 }) {
+  const pagination = useListPage(matches, matches)
   const dialog = useRef<HTMLDialogElement>(null)
   const [differentPerson, setDifferentPerson] = useState(false)
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function MemberDuplicateDialog({
         {input.governmentIdType} {input.governmentId}
       </p>
       <ul className="duplicate-member-list">
-        {matches.map(({ member, reasons }) => (
+        {pagination.rows.map(({ member, reasons }) => (
           <li key={member.id}>
             <h3>
               {member.name} <small>#{member.number}</small>
@@ -76,6 +78,7 @@ export default function MemberDuplicateDialog({
           </li>
         ))}
       </ul>
+      <ListPagination page={pagination} label="duplicate matches" />
       <label className="duplicate-confirmation">
         <input
           type="checkbox"
@@ -88,7 +91,11 @@ export default function MemberDuplicateDialog({
         <button type="button" onClick={() => onDecide(null)}>
           Back to form
         </button>
-        <button type="button" disabled={!differentPerson} onClick={() => onDecide('new')}>
+        <button
+          type="button"
+          disabled={!differentPerson || pagination.hasNext}
+          onClick={() => onDecide('new')}
+        >
           Continue as new member
         </button>
       </div>

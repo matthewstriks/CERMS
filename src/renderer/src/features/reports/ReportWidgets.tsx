@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { comparison } from '../../../../domain/reports'
 import { money } from '../../lib/data'
 
@@ -30,7 +31,7 @@ export function ReportTable({
   headings,
   rows,
   empty = 'No records in this report.',
-  pageSize = 15,
+  pageSize = 50,
 }: {
   label: string
   headings: string[]
@@ -38,10 +39,7 @@ export function ReportTable({
   empty?: string
   pageSize?: number
 }) {
-  const [page, setPage] = useState(0)
-  useEffect(() => setPage(0), [rows])
-  const pages = Math.ceil(rows.length / pageSize),
-    current = Math.min(page, Math.max(0, pages - 1))
+  const pagination = useListPage(rows, rows, pageSize)
   return (
     <div className="report-table-block">
       <div className="table-scroll">
@@ -57,7 +55,7 @@ export function ReportTable({
             </tr>
           </thead>
           <tbody>
-            {rows.slice(current * pageSize, (current + 1) * pageSize).map((r) => (
+            {pagination.rows.map((r) => (
               <tr key={r.key}>
                 {r.cells.map((cell, i) => (
                   <td key={i}>{cell}</td>
@@ -68,20 +66,7 @@ export function ReportTable({
         </table>
       </div>
       {!rows.length && <p className="report-empty">{empty}</p>}
-      {pages > 1 && (
-        <div className="report-pagination" role="group" aria-label={`${label} pages`}>
-          <span>
-            {current * pageSize + 1}–{Math.min((current + 1) * pageSize, rows.length)} of{' '}
-            {rows.length}
-          </span>
-          <button disabled={current === 0} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <button disabled={current + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
-        </div>
-      )}
+      <ListPagination page={pagination} label={label} />
     </div>
   )
 }

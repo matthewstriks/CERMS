@@ -1,0 +1,57 @@
+.activity-history {
+  padding: 22px;
+}
+.activity-history h2 {
+  margin-top: 0;
+}
+.history-search {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  align-items: end;
+  margin: 20px 0;
+}
+.history-search label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.history-search input,
+.history-search select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.history-search .button-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.history-secondary {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.history-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin: 15px 0;
+}
+.history-progress button {
+  flex-shrink: 0;
+}
+@media (max-width: 1100px) {
+  .history-search {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

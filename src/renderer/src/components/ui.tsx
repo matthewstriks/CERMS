@@ -1,6 +1,7 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { AlertCircle, ArrowRight } from 'lucide-react'
+import { diagnosticFailure } from '../../../shared/diagnostics'
 
 export function Badge({
   children,
@@ -58,7 +59,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return { failed: true }
   }
   componentDidCatch(_error: Error, _info: ErrorInfo) {
-    /* No member data or credentials are logged. */
+    diagnosticFailure('renderer.reactBoundary', _error)
   }
   render() {
     return this.state.failed ? (

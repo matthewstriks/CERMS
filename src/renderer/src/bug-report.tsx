@@ -283,7 +283,7 @@ function BugReport() {
                 {login ? 'Login support · not signed in' : `Business ${context.business}`}
               </p>
               <pre>
-                {context.logs.length ? context.logs.join('\n') : 'No renderer errors recorded.'}
+                {context.logs.length ? context.logs.join('\n') : 'No process diagnostics recorded.'}
               </pre>
             </details>
           )}

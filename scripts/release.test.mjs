@@ -125,3 +125,26 @@ test('release notes are included in builder metadata and the updater feed from o
   assert.ok(config.releaseInfo.releaseNotes.trim().length > 0)
   assert.equal(config.extraMetadata.cermsRelease.releaseNotes, config.releaseInfo.releaseNotes)
 })
+
+test('installed signing identities and named notarization profiles are supported without exported passwords', async () => {
+  const env = { CSC_NAME: 'Synthetic Developer ID', APPLE_KEYCHAIN_PROFILE: 'synthetic-notary' }
+  const plan = releasePlan({ host: 'darwin', env })
+  assert.equal(plan[1].env.CERMS_MAC_SIGNED_RELEASE, '1')
+  assert.equal(plan[1].env.CSC_LINK, undefined)
+  assert.equal(plan[1].env.APPLE_KEYCHAIN_PROFILE, 'synthetic-notary')
+  assert.equal(plan[0].env.CSC_NAME, undefined)
+  assert.equal(plan[0].env.APPLE_KEYCHAIN_PROFILE, undefined)
+  await validateRelease({
+    platform: 'macos',
+    release: true,
+    env: { ...env, CERMS_MAC_SIGNED_RELEASE: '1' },
+  })
+  assert.throws(
+    () => releasePlan({ host: 'darwin', env: { CSC_NAME: env.CSC_NAME } }),
+    /APPLE_KEYCHAIN_PROFILE/,
+  )
+  assert.throws(
+    () => releasePlan({ host: 'darwin', env: { ...env, APPLE_ID: 'synthetic' } }),
+    /APPLE_APP_SPECIFIC_PASSWORD/,
+  )
+})

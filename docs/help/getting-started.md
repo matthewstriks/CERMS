@@ -1,6 +1,6 @@
 ---
 id: getting-started
-keywords: getting started navigation overview dashboard sidebar screen signout logout first use
+keywords: getting started navigation overview dashboard sidebar screen signout logout first use duplicate instances open twice second launch minimized window
 ---
 
 # Getting started and finding the right screen
@@ -8,6 +8,10 @@ keywords: getting started navigation overview dashboard sidebar screen signout l
 ## Before you start
 
 Use a staff login supplied by the owner. Customer memberships do not provide staff access. Most business operations need internet. Available controls depend on your permissions and selected business.
+
+## Opening CERMS twice
+
+CERMS 5 runs one copy per desktop profile. Opening it again brings the current window forward, restores it if minimized and keeps your work in place. During Training, the practice window comes forward and the live workspace stays hidden. The Assistant, About and support windows can still open separately. On Mac, reopening CERMS after closing its main window brings back the sign-in screen.
 
 ## Steps
 

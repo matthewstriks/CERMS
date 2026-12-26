@@ -21,14 +21,16 @@ export function createMessaging(reader) {
   }
   let chatOffset = 50
   return {
-    subscribeUnreadCount(receive, onIncoming) {
+    subscribeUnreadCount(receive, onIncoming, onNewUnread) {
       let bootstrapped = false
       const known = new Map()
       const emit = () => {
         for (const c of state().chats) {
           const previous = known.get(c.id) ?? (bootstrapped ? 0 : c.lastSequence)
-          if (bootstrapped && c.lastSequence > previous && c.lastMessage?.senderUid !== reader.uid)
+          if (bootstrapped && c.lastSequence > previous && c.lastMessage?.senderUid !== reader.uid) {
             onIncoming?.()
+            if (c.lastSequence > (c.readBy[reader.uid]?.sequence ?? 0)) onNewUnread?.()
+          }
           known.set(c.id, c.lastSequence)
         }
         bootstrapped = true

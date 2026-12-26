@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import { getFirebaseServices } from './firebase-membership'
 import {
   memberFilesEndpoint,
@@ -6,7 +8,7 @@ import {
   maxMemberFileBytes,
   type MemberAttachment,
 } from '../shared/member-files-policy'
-export function createMemberFiles(reader: { uid: string; club: string }, memberId: string) {
+function live_createMemberFiles(reader: { uid: string; club: string }, memberId: string) {
   const { auth } = getFirebaseServices()
   async function call<T>(data: Record<string, unknown>): Promise<T> {
     if (auth.currentUser?.uid !== reader.uid) throw Error('Sign in again to access member files.')
@@ -30,7 +32,7 @@ export function createMemberFiles(reader: { uid: string; club: string }, memberI
     if (auth.currentUser?.uid !== reader.uid) throw Error('Your session changed. Sign in again.')
     return p.result
   }
-  return {
+  return instrumentOperations('memberFiles', {
     list: (cursor?: string) =>
       call<{ rows: MemberAttachment[]; more: boolean; cursor: string | null }>({
         action: 'list',
@@ -58,5 +60,14 @@ export function createMemberFiles(reader: { uid: string; club: string }, memberI
       if (!isSignedMemberFileUrl(result.url)) throw Error('The file link could not be verified.')
       return result.url
     },
-  }
+  })
+}
+
+export function createMemberFiles(
+  ...args: Parameters<typeof live_createMemberFiles>
+): ReturnType<typeof live_createMemberFiles> {
+  const practice = practiceService('createMemberFiles', args)
+  return practice === undefined
+    ? live_createMemberFiles(...args)
+    : (practice as ReturnType<typeof live_createMemberFiles>)
 }

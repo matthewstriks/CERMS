@@ -1,0 +1,48 @@
+{
+  "version": "5.0.0-alpha.12",
+  "verifiedAt": "2026-11-18T21:47:14.763Z",
+  "status": "windows-published-mac-awaiting-notarization",
+  "windowsInstaller": "https://storage.googleapis.com/cerms-7af24-cerms5-releases/windows/CERMS-5-5.0.0-alpha.12-win-x64.exe",
+  "windowsInstallerSha512": "Q+wwlXE5BhtDpwdfTT7ktsOnPpnLDFsCasaqpND61lNo7H9JYqpVC0WygtPxcpN3ZsTcHydXu1Whk4OFYwSOYw==",
+  "windowsInstallerBytes": 142371250,
+  "windowsStagedFiles": [
+    {
+      "name": "windows/CERMS-5-5.0.0-alpha.12-win-x64.exe",
+      "bytes": 142371250,
+      "sha512": "Q+wwlXE5BhtDpwdfTT7ktsOnPpnLDFsCasaqpND61lNo7H9JYqpVC0WygtPxcpN3ZsTcHydXu1Whk4OFYwSOYw=="
+    },
+    {
+      "name": "windows/CERMS-5-5.0.0-alpha.12-win-x64.exe.blockmap",
+      "bytes": 150273,
+      "sha512": "fITdTvNwzYjbBProsL6PQfKvDYpg1/xhEZO6T2PcSESwWLjxHp4XPvVRTHlJMJ6+zLXwm9835SzdEDbaF/8/Pw=="
+    },
+    {
+      "name": "windows/releases/5.0.0-alpha.12.yml",
+      "bytes": 1681,
+      "sha512": "6M4GMIwP9graauaQnBAg4Qr8XM6Oc7ltzHK3Nocg9uTJjZfmCjt2p0ymOkk3TrDmg5rdjbPt1lQf6ZxvTYCtMw=="
+    }
+  ],
+  "windowsPublicHashAndRangesVerified": true,
+  "sharedBuildPassed": true,
+  "releaseAndChangelogChecksPassed": true,
+  "publicUpdateFeeds": {
+    "windows": "5.0.0-alpha.12",
+    "macos": "5.0.0-alpha.11"
+  },
+  "updateFeedsAdvanced": true,
+  "macSignedBundlePreparationStarted": true,
+  "macNotarizationCredentialAvailable": false,
+  "macNotarizationPending": true,
+  "allExistingFirebaseMetadataUnchanged": true,
+  "legacyDatabaseAndServicesModified": false,
+  "productionTestWrites": false,
+  "installerExecutedForTesting": false,
+  "macSignedUniversalBundleVerified": true,
+  "macSigningTeam": "XHRFRBM2Z2",
+  "macAppVersionVerified": true,
+  "platformReleaseNotesMatch": true,
+  "windowsFeedAdvanced": true,
+  "macosFeedAdvanced": false,
+  "windowsPublicationSource": "Original immutable staged public alpha.12 assets; local rebuilt files were not used or overwritten.",
+  "localWindowsArtifactsDifferFromStaged": true
+}

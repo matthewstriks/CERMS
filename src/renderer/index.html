@@ -9,9 +9,14 @@
     />
     <link rel="icon" type="image/png" href="../../resources/branding/cerms-logo.png" />
     <title>CERMS 5</title>
+    <link rel="stylesheet" href="/src/components/StartupScreen.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="startup" role="status" aria-label="Starting CERMS">
+        <img class="startup-logo" alt="" src="../../resources/branding/cerms-logo.png" />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

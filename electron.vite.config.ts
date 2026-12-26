@@ -6,6 +6,7 @@ export default defineConfig({
   main: {},
   preload: {},
   renderer: {
+    resolve: { alias: { 'node:crypto': resolve('src/data/training-crypto.ts') } },
     plugins: [
       react(),
       {
@@ -28,6 +29,7 @@ export default defineConfig({
           about: resolve('src/renderer/about.html'),
           bugReport: resolve('src/renderer/bug-report.html'),
           assistant: resolve('src/renderer/assistant.html'),
+          training: resolve('src/renderer/training.html'),
         },
       },
     },

@@ -37,6 +37,33 @@ export interface BugReportPayload {
   files: BugReportFile[]
 }
 export interface DesktopApi {
+  configureWorkstation(policy: import('./workstation').WorkstationPolicy): Promise<void>
+  onWorkstationChange(
+    callback: (state: import('./workstation').WorkstationState) => void,
+  ): () => void
+  workstationCovered(revision: number): void
+  lockWorkstation(): Promise<void>
+  completeWorkstationCheck(revision: number, times: number[]): Promise<boolean>
+  configureNotifications(
+    value: import('./desktop-notifications').DesktopPreferences | null,
+  ): Promise<boolean>
+  testNotification(): Promise<boolean>
+  notifyUnread(unread: boolean): void
+  setRentalTimes(times: number[] | null): Promise<void>
+  getAnnouncements(
+    token?: string,
+    cursor?: import('./announcements').AnnouncementCursor,
+  ): Promise<import('./announcements').AnnouncementPage>
+  openAnnouncementLink(request: {
+    id: string
+    scope: import('./announcements').AnnouncementScope
+    linkId: string
+    token?: string
+  }): Promise<void>
+  openTraining(options?: {
+    track: import('../domain/practice-training').TrainingTrack
+  }): Promise<{ completed: boolean }>
+  recordDiagnostic(event: import('./diagnostics').DiagnosticEvent): void
   openAssistant(): Promise<void>
   closeAssistant(): Promise<void>
   setAssistantUser(user: AssistantUser | null): Promise<void>
@@ -44,6 +71,8 @@ export interface DesktopApi {
   removeAiSupport(): Promise<AiSupportState>
   getAiSupportState(): Promise<AiSupportState>
   setupAiSupport(): Promise<AiSupportState>
+  checkAiConnection(): Promise<AiSupportState>
+  reopenAiInstaller(): Promise<AiSupportState>
   askAiSupport(question: string): Promise<AiSupportState>
   cancelAiSupport(): Promise<AiSupportState>
   resetAiSupport(): Promise<AiSupportState>

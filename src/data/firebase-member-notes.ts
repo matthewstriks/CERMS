@@ -1,3 +1,6 @@
+import { practiceService } from './practice-services'
+import { workspacePages } from './workspace-pages'
+import { instrumentOperations } from '../shared/diagnostics'
 import { getFirebaseServices } from './firebase-membership'
 import { isMemberNotesRequest, memberNotesEndpoint } from '../shared/member-notes-policy'
 import type { MembershipReader } from './membership-contracts'
@@ -17,10 +20,7 @@ export interface MemberNotesState {
   notes: MemberNote[]
   nextCursor: string | null
 }
-export function createMemberNotes(
-  reader: Pick<MembershipReader, 'uid' | 'club'>,
-  memberId: string,
-) {
+function live_createMemberNotes(reader: Pick<MembershipReader, 'uid' | 'club'>, memberId: string) {
   const { auth } = getFirebaseServices()
   async function call<T>(action: string, data: Record<string, unknown>): Promise<T> {
     const body = JSON.stringify({ data: { business: reader.club, memberId, action, ...data } })
@@ -39,6 +39,7 @@ export function createMemberNotes(
       throw Object.assign(
         new Error(p.error?.message || 'Note save not confirmed. Retry the same note.'),
         {
+          code: p.error?.status,
           definitive: [
             'INVALID_ARGUMENT',
             'FAILED_PRECONDITION',
@@ -49,7 +50,7 @@ export function createMemberNotes(
       )
     return p.result ?? p.data
   }
-  return {
+  return instrumentOperations('memberNotes', {
     async list(): Promise<MemberNotesState> {
       const first = await call<MemberNotesState>('list', { cursor: null })
       let cursor = first.nextCursor
@@ -66,9 +67,21 @@ export function createMemberNotes(
       }
       return { ...first, nextCursor: null }
     },
-    add: (requestId: string, text: string) => call('add', { requestId, text }),
-    remove: (noteId: string) => call('remove', { noteId }),
+    add: (requestId: string, text: string) => call('add', { requestId, text }).finally(invalidate),
+    remove: (noteId: string) => call('remove', { noteId }).finally(invalidate),
     dna: (requestId: string, enabled: boolean, reason: string, expectedDna: boolean) =>
-      call('dna', { requestId, enabled, reason, expectedDna }),
+      call('dna', { requestId, enabled, reason, expectedDna }).finally(invalidate),
+  })
+  function invalidate() {
+    workspacePages.get(reader)?.members.clear()
   }
+}
+
+export function createMemberNotes(
+  ...args: Parameters<typeof live_createMemberNotes>
+): ReturnType<typeof live_createMemberNotes> {
+  const practice = practiceService('createMemberNotes', args)
+  return practice === undefined
+    ? live_createMemberNotes(...args)
+    : (practice as ReturnType<typeof live_createMemberNotes>)
 }

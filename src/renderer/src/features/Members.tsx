@@ -29,7 +29,10 @@ function LiveMembers({ createRequested, onCreateHandled }: MembersProps) {
     [field, setField] = useState<MemberSearchField>('name')
   const [search, setSearch] = useState({ text: '', field: 'name' as MemberSearchField })
   const [dnaOnly, setDnaOnly] = useState(false)
-  const [pages, setPages] = useState<(string | undefined)[]>([undefined])
+  // Never submit a cursor from the previous reader after a workstation refresh.
+  const [paging, setPaging] = useState({ reader, pages: [undefined] as (string | undefined)[] })
+  const pages = paging.reader === reader ? paging.pages : [undefined]
+  const setPages = (pages: (string | undefined)[]) => setPaging({ reader, pages })
   const [page, setPage] = useState<MembershipPage | null>(null)
   const [loading, setLoading] = useState(true),
     [error, setError] = useState('')
@@ -66,7 +69,7 @@ function LiveMembers({ createRequested, onCreateHandled }: MembersProps) {
     setPage(null)
     setError('')
     reader
-      .list({ search: search.text, field: search.field, dnaOnly, cursor })
+      .list({ search: search.text, field: search.field, dnaOnly, cursor }, revision === 0)
       .then((result) => {
         if (active) setPage(result)
       })
@@ -266,7 +269,7 @@ function LiveMembers({ createRequested, onCreateHandled }: MembersProps) {
             )}
             <div className="table-footer">
               <span>
-                Page {pages.length} · {page.members.length} records
+                Page {pages.length} · {page.members.length} records · 50 per page
                 {search.text
                   ? ` · ${search.field} search`
                   : dnaOnly

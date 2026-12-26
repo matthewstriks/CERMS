@@ -1,0 +1,203 @@
+.startup {
+  --dial: clamp(174px, 28vh, 248px);
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #f4fff8;
+  background:
+    radial-gradient(ellipse at 50% 37%, #195b435c, transparent 44%),
+    radial-gradient(ellipse at 94% 57%, #37845733, transparent 42%),
+    radial-gradient(ellipse at 6% 39%, #19796644, transparent 39%),
+    linear-gradient(135deg, #061a16, #0b2e24 53%, #051913);
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+.startup::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#bcffdb29 0.8px, transparent 1px) center / 26px 26px;
+  mask-image: radial-gradient(ellipse, transparent 16%, #0009 65%, transparent 94%);
+}
+.startup-waves {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  width: 112%;
+  height: min(86vh, 56vw);
+}
+.startup-waves g {
+  transform-origin: center;
+  animation: startup-tide 6s ease-in-out infinite alternate;
+}
+.startup-waves g + g {
+  opacity: 0.38;
+  animation: startup-ebb 7s ease-in-out infinite alternate;
+}
+.startup-mark {
+  width: var(--dial);
+  height: var(--dial);
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #9bffc341, #4fbc8721 70%, transparent);
+  box-shadow: 0 0 88px #63eba421;
+}
+.startup-mark::before,
+.startup-mark::after,
+.startup-orbit {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.startup-mark::before {
+  background: repeating-conic-gradient(#abf0c478 0deg 0.65deg, transparent 0.65deg 6deg);
+  mask-image: radial-gradient(closest-side, transparent 95%, black 96%);
+  animation: startup-turn 36s linear infinite reverse;
+}
+.startup-mark::after {
+  inset: 11%;
+  border: 1px solid #aeffcc38;
+  box-shadow:
+    0 0 22px #73efa325,
+    inset 0 0 19px #86ed9b14;
+}
+.startup-orbit {
+  inset: 6%;
+  border: 1px solid #bfffd326;
+  animation: startup-turn 3.4s linear infinite;
+}
+.startup-orbit::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(transparent 60%, #72e7af 93%, #efffbe);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2px), black calc(100% - 1px));
+}
+.startup-orbit::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  left: calc(50% - 3px);
+  top: -3px;
+  border-radius: 50%;
+  background: #efffc3;
+  box-shadow:
+    0 0 6px #dbff9b,
+    0 0 16px 3px #77ffac;
+}
+.startup-logo {
+  width: calc(var(--dial) * 0.63);
+  height: auto;
+  filter: drop-shadow(0 9px 12px #021c1570);
+}
+.startup-name {
+  position: relative;
+  letter-spacing: 0.15em;
+  padding-left: 0.15em;
+  font-size: clamp(37px, 6vh, 52px);
+  line-height: 1;
+  margin-top: 27px;
+  font-weight: 720;
+}
+.startup-name span {
+  position: absolute;
+  top: 0.1em;
+  left: 100%;
+  font-size: 0.33em;
+  font-weight: 550;
+  letter-spacing: 0;
+  color: #c2f3b2;
+}
+.startup-caption {
+  margin-top: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  font-size: 10px;
+  font-weight: 550;
+  color: #abd4bb;
+}
+.startup-track {
+  height: 3px;
+  width: 208px;
+  background: #d1ffdf24;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: clamp(36px, 7vh, 64px) 0 16px;
+}
+.startup-track::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #6be0aa, #e4ffb3, transparent);
+  animation: startup-pass 1.55s ease-in-out infinite;
+}
+.startup-status {
+  color: #d1e8dc;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+@keyframes startup-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes startup-pass {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes startup-tide {
+  from {
+    transform: rotate(-6deg) scaleY(0.88);
+  }
+  to {
+    transform: rotate(7deg) scaleY(1.1);
+  }
+}
+@keyframes startup-ebb {
+  from {
+    transform: scaleY(-1) rotate(-9deg);
+  }
+  to {
+    transform: scaleY(-0.72) rotate(11deg);
+  }
+}
+@media (max-width: 720px) {
+  .startup-waves {
+    width: 128%;
+    height: 54vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .startup .startup-waves g,
+  .startup *,
+  .startup *::before,
+  .startup *::after {
+    animation: none;
+  }
+  .startup-waves g + g {
+    transform: scaleY(-1);
+  }
+}

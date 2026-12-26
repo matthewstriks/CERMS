@@ -15,47 +15,33 @@ type RentalAction = 'view' | 'edit' | 'checkout' | 'renew'
 
 const dateTime = (value: number | null) =>
   value === null ? 'Not recorded' : new Date(value).toLocaleString()
-export default function Activity({ showRentalAlerts = false }: { showRentalAlerts?: boolean }) {
+export default function Activity({
+  state,
+  retry,
+  showRentalAlerts = false,
+  onReady,
+}: {
+  showRentalAlerts?: boolean
+  state: AdmissionsState
+  retry(): void
+  onReady?: () => void
+}) {
   const { reader } = useMembershipSession()
-  const [state, setState] = useState<AdmissionsState>({ rows: [], status: 'connecting' })
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<{ id: string; action: RentalAction } | null>(null)
-  const [revision, setRevision] = useState(0)
   const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (state.status === 'live' || state.status === 'error') onReady?.()
+  }, [state.status, onReady])
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
-    if (!reader) return
-    let active = true
-    let unsubscribe: (() => void) | undefined
-    setState({ rows: [], status: 'connecting' })
+    setNow(Date.now())
     setSelected(null)
-    void import('../../../data/firebase-admissions')
-      .then((client) => {
-        if (active)
-          unsubscribe = client.subscribeAdmissions(
-            { uid: reader.uid, club: reader.club },
-            (next) => {
-              if (active) setState(next)
-            },
-          )
-      })
-      .catch(() => {
-        if (active)
-          setState({
-            rows: [],
-            status: 'error',
-            error: 'Admissions could not be loaded. Please try again.',
-          })
-      })
-    return () => {
-      active = false
-      unsubscribe?.()
-    }
-  }, [reader, revision])
+  }, [reader])
   const expired = (visit: AdmissionRow) => rentalUrgency(visit, now) === 'expired'
   const endingSoon = (visit: AdmissionRow) => rentalUrgency(visit, now) === 'soon'
   const groups = [
@@ -101,7 +87,7 @@ export default function Activity({ showRentalAlerts = false }: { showRentalAlert
       </div>
       {state.error && (
         <div className="inline-error" role="alert">
-          {state.error} <button onClick={() => setRevision((value) => value + 1)}>Try again</button>
+          {state.error} <button onClick={() => { setSelected(null); retry() }}>Try again</button>
         </div>
       )}
       {showRentalAlerts && (

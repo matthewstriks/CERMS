@@ -1,4 +1,5 @@
 import { releaseNotesText } from '../shared/release-notes'
+import { diagnosticEvent, diagnosticFailure } from '../shared/diagnostics'
 import type { AppUpdater } from 'electron-updater'
 import type { UpdateState } from '../shared/updates'
 
@@ -32,6 +33,10 @@ export function createUpdateController(
   }
   let checking: Promise<UpdateState> | undefined
   function set(patch: Partial<UpdateState>) {
+    if (patch.phase && patch.phase !== state.phase) {
+      if (patch.phase === 'error') diagnosticFailure('updates.checkOrDownload', undefined)
+      else diagnosticEvent(`updates.${patch.phase}`)
+    }
     state = { ...state, ...patch }
     options.changed({ ...state })
   }

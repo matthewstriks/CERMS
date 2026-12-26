@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Activity, RefreshCw, X } from 'lucide-react'
 import {
   overallServiceTone,
@@ -7,7 +7,9 @@ import {
 } from '../../../shared/service-status'
 import './ServiceStatus.css'
 
-export default function ServiceStatus() {
+export default function ServiceStatus({ compact = false }: { compact?: boolean } = {}) {
+  const panelId = useId()
+  const headingId = useId()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [busy, setBusy] = useState(true)
   const [revision, setRevision] = useState(0)
@@ -76,29 +78,29 @@ export default function ServiceStatus() {
         ? 'Some services need attention'
         : 'No reported issues'
   return (
-    <div className="login-services">
+    <div className={compact ? 'workspace-services' : 'login-services'}>
       <button
-        className={`service-status-trigger service-${tone}`}
-        popoverTarget="login-service-status"
+        className={`service-status-trigger${compact ? ' service-status-trigger-compact' : ''} service-${tone}`}
+        popoverTarget={panelId}
         aria-label={`Service status: ${label}`}
         title={label}
       >
-        <Activity size={16} aria-hidden="true" />
-        <span>Services</span>
+        {!compact && <Activity size={16} aria-hidden="true" />}
+        {!compact && <span>Services</span>}
         <span className={`service-dot service-${tone}`} aria-hidden="true" />
       </button>
       <div
-        id="login-service-status"
+        id={panelId}
         popover="auto"
         role="dialog"
-        aria-labelledby="service-status-heading"
+        aria-labelledby={headingId}
         className="service-status-panel"
       >
         <div className="service-status-heading">
-          <h2 id="service-status-heading">Service status</h2>
+          <h2 id={headingId}>Service status</h2>
           <button
             className="icon-button"
-            popoverTarget="login-service-status"
+            popoverTarget={panelId}
             popoverTargetAction="hide"
             aria-label="Close service status"
           >

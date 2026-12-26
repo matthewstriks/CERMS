@@ -1,4 +1,6 @@
+import { desktopIncident as desktopIncidentHandler } from './desktop-incident.mjs'
 import { memberFiles as memberFilesHandler } from './member-files.mjs'
+import { desktopAnnouncements as desktopAnnouncementsHandler } from './announcements.mjs'
 import { discountCodes as discountCodesHandler } from './discounts.mjs'
 import { refundSale as refundSaleHandler } from './refunds.mjs'
 import { accountSettings as accountSettingsHandler } from './account-settings.mjs'
@@ -28,6 +30,19 @@ const supportSmtp = defineSecret('CERMS5_SUPPORT_SMTP')
 const supportGithub = defineSecret('CERMS5_GITHUB_ISSUES_TOKEN')
 const app = initializeApp({ projectId: 'cerms-7af24' })
 const db = getFirestore(app, 'cerms')
+export const desktopAnnouncements = onCall(
+  {
+    region: 'us-central1',
+    invoker: 'public',
+    maxInstances: 3,
+    timeoutSeconds: 60,
+    serviceAccount: 'cerms5-support@cerms-7af24.iam.gserviceaccount.com',
+  },
+  (request) => desktopAnnouncementsHandler(request, {
+    db,
+    fail: (code, message) => { throw new HttpsError(code, message) },
+  }),
+)
 import { emailAiSupportConversation as emailAiSupportConversationHandler } from './ai-conversation-email.mjs'
 import { reportInstallation as reportInstallationHandler } from './installation.mjs'
 export const inventoryEmailSettings = onCall(
@@ -110,49 +125,59 @@ export const inventoryEmailSettingsWritten = inventoryTrigger(
   'system/{business}/inventoryEmailSettings/config',
   (event, deps) => inventorySettingsWritten(event.params.business, deps),
 )
-export const emailAiSupportConversation = onCall(
-  {
-    region: 'us-central1',
-    maxInstances: 3,
-    concurrency: 4,
-    timeoutSeconds: 90,
-    memory: '256MiB',
-    serviceAccount: 'cerms5-support@cerms-7af24.iam.gserviceaccount.com',
-    secrets: [supportSmtp],
-  },
-  async (request) => {
-    let transport
-    try {
-      return await emailAiSupportConversationHandler(request, {
-        db,
-        timestamp: () => FieldValue.serverTimestamp(),
-        fail: (code, message) => {
-          throw new HttpsError(code, message)
-        },
-        send: async (message) => {
-          const options = JSON.parse(supportSmtp.value())
-          transport = nodemailer.createTransport({
-            ...options,
-            requireTLS: !options.secure,
-            tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' },
-            connectionTimeout: 15000,
-            greetingTimeout: 15000,
-            socketTimeout: 30000,
-            disableFileAccess: true,
-            disableUrlAccess: true,
-            logger: false,
-            debug: false,
-          })
-          return transport.sendMail(message)
-        },
-      })
-    } catch (error) {
-      if (error instanceof HttpsError) throw error
-      throw new HttpsError('unavailable', 'AI conversation email is pending.')
-    } finally {
-      transport?.close()
-    }
-  },
+function privateEmail(handler, pendingMessage) {
+  return onCall(
+    {
+      region: 'us-central1',
+      maxInstances: 3,
+      concurrency: 4,
+      timeoutSeconds: 90,
+      memory: '256MiB',
+      serviceAccount: 'cerms5-support@cerms-7af24.iam.gserviceaccount.com',
+      secrets: [supportSmtp],
+    },
+    async (request) => {
+      let transport
+      try {
+        return await handler(request, {
+          db,
+          timestamp: () => FieldValue.serverTimestamp(),
+          fail: (code, message) => {
+            throw new HttpsError(code, message)
+          },
+          send: async (message) => {
+            const options = JSON.parse(supportSmtp.value())
+            transport = nodemailer.createTransport({
+              ...options,
+              requireTLS: !options.secure,
+              tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' },
+              connectionTimeout: 15000,
+              greetingTimeout: 15000,
+              socketTimeout: 30000,
+              disableFileAccess: true,
+              disableUrlAccess: true,
+              logger: false,
+              debug: false,
+            })
+            return transport.sendMail(message)
+          },
+        })
+      } catch (error) {
+        if (error instanceof HttpsError) throw error
+        throw new HttpsError('unavailable', pendingMessage)
+      } finally {
+        transport?.close()
+      }
+    },
+  )
+}
+export const emailAiSupportConversation = privateEmail(
+  emailAiSupportConversationHandler,
+  'AI conversation email is pending.',
+)
+export const desktopIncident = privateEmail(
+  desktopIncidentHandler,
+  'Desktop incident email is pending.',
 )
 export const reportInstallation = onCall(
   {

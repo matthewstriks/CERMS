@@ -76,6 +76,17 @@ beforeEach(() => {
   mock.authStop.mockClear()
 })
 describe('read-only admissions subscriptions', () => {
+  it('monitors active rental times without background member lookups and stops on access loss', () => {
+    const receive = vi.fn()
+    subscribeAdmissions({ uid: 'staff', club: 'club', rentalsOnly: true }, receive)
+    mock.listeners[0]!.next(docSnapshot('staff', { access: 'club' }))
+    mock.listeners[1]!.next({ docs: [docSnapshot('visit', visit()), docSnapshot('leaving', visit({goingInactive:true}))], metadata: { fromCache: false } })
+    expect(mock.listeners).toHaveLength(2)
+    expect(latest(receive)).toMatchObject({ status: 'live', rows: [{ id: 'visit', expiresAt: 200000 }] })
+    mock.listeners[0]!.next(docSnapshot('staff', { access: 'other' }))
+    expect(latest(receive)).toMatchObject({ status: 'error', rows: [] })
+    expect(mock.listeners[1]!.stop).toHaveBeenCalledOnce()
+  })
   it('uses the legacy active/system query, deduplicates members, and updates changes/removals', () => {
     const { receive, stop, activity, update } = start()
     expect(activity.target).toEqual({

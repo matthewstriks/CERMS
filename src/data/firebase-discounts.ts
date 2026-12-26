@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import { getFirebaseServices } from './firebase-membership'
 import {
   discountEndpoint,
@@ -7,7 +9,7 @@ import {
   type DiscountQuote,
 } from '../shared/discount-policy'
 import type { SaleRequest } from '../domain/pos'
-export function createDiscounts(reader: { uid: string; club: string }) {
+function live_createDiscounts(reader: { uid: string; club: string }) {
   const { auth } = getFirebaseServices()
   async function call<T>(data: Record<string, unknown>): Promise<T> {
     if (auth.currentUser?.uid !== reader.uid) throw Error('Sign in again to use discounts.')
@@ -27,7 +29,7 @@ export function createDiscounts(reader: { uid: string; club: string }) {
       throw Error(p.error?.message || 'Discount request was not confirmed. Reload before retrying.')
     return p.result
   }
-  return {
+  return instrumentOperations('discounts', {
     list: (cursor?: string) =>
       call<{ rows: DiscountRecord[]; more: boolean; cursor: string | null }>({
         action: 'list',
@@ -39,5 +41,14 @@ export function createDiscounts(reader: { uid: string; club: string }) {
       call({ action: 'archive', code, expectedVersion }),
     quote: (code: string, lines: SaleRequest['lines'], memberId: string | null) =>
       call<DiscountQuote>({ action: 'quote', code, lines, memberId }),
-  }
+  })
+}
+
+export function createDiscounts(
+  ...args: Parameters<typeof live_createDiscounts>
+): ReturnType<typeof live_createDiscounts> {
+  const practice = practiceService('createDiscounts', args)
+  return practice === undefined
+    ? live_createDiscounts(...args)
+    : (practice as ReturnType<typeof live_createDiscounts>)
 }

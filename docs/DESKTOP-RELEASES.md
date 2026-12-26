@@ -4,80 +4,104 @@ Windows and Mac alpha downloads are distributed from the isolated Cloud Storage 
 `cerms-7af24-cerms5-releases` in the Firebase project. GitHub is not required to
 publish an alpha. The client installs the Firebase-enabled Windows alpha once,
 then receives newer published versions through `electron-updater`. Signed Mac
-installations use the separate Mac feed. Apple signing is not configured yet,
-so current Mac packaging produces manual-install downloads with updates disabled.
+installations use the separate Mac feed. The current published release is
+`5.0.0-alpha.13` for Windows x64 and universal Mac (Intel and Apple Silicon).
+Both alpha update feeds advertise .13. The Mac app is signed with the existing
+Developer ID team `XHRFRBM2Z2`, notarized, stapled and accepted by Gatekeeper.
+Evidence: `docs/DESKTOP-ALPHA13-RELEASE.json`.
 
-## Send the first installer
+Alpha.13 includes the shared-screen employee/management training, history and
+rental lookup, 50-result pagination, remote announcement banners and guided
+Ollama download redirect fix. Its changelog was archived before the single
+shared build and packaging. Private signing files remain local and ignored.
+The saved credentials were validated and the targeted `cerms5-notary` profile
+was restored; signing uses the P12 and notarization uses that profile.
 
-Download link for `5.0.0-alpha.1`:
+Previously Windows .12 shipped while Mac stayed on .11 awaiting notarization
+credentials. That release history is in `docs/DESKTOP-ALPHA12-RELEASE.json`.
+Do not overwrite its immutable Windows files with later local .12 rebuilds.
 
-https://storage.googleapis.com/cerms-7af24-cerms5-releases/windows/CERMS-5-5.0.0-alpha.1-win-x64.exe
+## Current installers
 
-The local copy is `release/CERMS-5-5.0.0-alpha.1-win-x64.exe`. This Windows build
-replaces the earlier local GitHub-feed build. Use this Firebase-enabled installer
-for the client. Already-installed GitHub-feed previews require this installer once;
-the update host is embedded at packaging time. App ID and the separate CERMS 5
-user-data directory are preserved.
+- [Windows x64 installer](https://storage.googleapis.com/cerms-7af24-cerms5-releases/windows/CERMS-5-5.0.0-alpha.13-win-x64.exe)
+- [Universal Mac installer for Apple Silicon and Intel](https://storage.googleapis.com/cerms-7af24-cerms5-releases/macos/CERMS-5-5.0.0-alpha.13-mac-universal.dmg)
 
-## Publish another alpha
+These links are pinned to alpha.13. For a later release, use the links printed
+by the publisher and check both feeds below. Older GitHub-feed previews need a
+one-time install from these Firebase downloads. On Mac, move CERMS to Applications
+and launch it from there.
 
-From this project folder, with the Firebase CLI logged into the publishing account:
+## Publish the current version from this Mac
 
-```sh
-npm run release:alpha
-```
+### 1. Review the changes
 
-Run this on **macOS**. It increments the alpha version once, synchronizes the
-lockfile, prepares the changelog, builds the desktop once, then packages Windows
-x64 NSIS and a universal Mac DMG plus ZIP (Intel and Apple Silicon). Release-time
-validation checks the actual packaged feeds, release notes and artifact hashes.
-It does not run the broad client test suite. All immutable Windows and Mac files
-are publicly hash-verified before either update feed is advanced. The command
-prints both download links. It does not create a Git commit/tag, push source or
-publish to GitHub.
+The local version is **5.0.0-alpha.14**. Review its section in
+[CHANGELOG.md](../CHANGELOG.md) for the notes that appear in **What's new**.
+The publisher builds the files on disk, including uncommitted edits. Keep
+private signing files out of Git.
 
-When no Apple credentials are configured, Mac packaging is explicitly unsigned:
-its DMG/ZIP are uploaded, but its automatic updater stays disabled and no mutable
-Mac channel announcement is published. A manual build can never replace a signed
-Mac update announcement. With complete signing/notarization credentials, the same
-command enables Mac automatic updates, verifies the Developer ID signature and
-stapled notarization ticket, then announces the Mac ZIP in `macos/alpha-mac.yml`.
-Partial Apple setup stops the command before changing the version.
+### 2. Check the release environment
 
-If a build fails after incrementing, use `npm run release:desktop` to retry the
-same version for both platforms. Use `npm run release:upload` to retry only the
-upload of already-built artifacts. An interrupted announcement may leave one
-platform advanced; retry the exact existing artifacts to finish the other feed.
-Publication across the two channel objects is not atomic. Identical uploads are
-safe; changed bytes cannot replace a version. Rebuilding already-uploaded signed
-artifacts may change their bytes, so prefer the upload-only retry. After success,
-use `release:alpha` for the next version.
-
-`npm run release:win` remains a Windows-only current-version release/retry,
-usable on Windows or macOS. `npm run release:upload:win` retries its upload only.
-The combined command rejects non-macOS hosts before any version change because
-Mac signing/packaging requires macOS. Publishing uses the existing local Firebase
-CLI login, never a credential embedded in an installer. If that login expires,
-run `firebase login --reauth` and retry.
-
-The printed Mac link has this form (substitute the newly published version):
-
-```text
-https://storage.googleapis.com/cerms-7af24-cerms5-releases/macos/CERMS-5-VERSION-mac-universal.dmg
-```
-
-This change has not published a Mac download or incremented the version. Only run
-the release command when the user explicitly requests a release.
-
-## Edit the changelog and publish
-
-Edit [CHANGELOG.md](../CHANGELOG.md) under **Unreleased**, then run:
+Use a fresh Terminal on the configured Mac with Node 22.12 or newer. Confirm
+that Firebase lists the publishing project `cerms-7af24` and the saved Apple
+profile check succeeds. These commands do not publish anything.
 
 ```sh
-npm run release:alpha
+cd ~/Desktop/Projects/CERMS-5.0
+git status --short
+node -p "require('./package.json').version"
+npm run typecheck
+firebase projects:list
+xcrun notarytool history --keychain-profile cerms5-notary >/dev/null
 ```
 
-The command validates the draft before incrementing the alpha version, records
+If Firebase authentication expired, use `firebase login --reauth`. If the Apple
+profile check fails, resolve it before publishing. See [Mac signing and CI](#mac-signing-and-ci).
+
+### 3. Publish both platforms once
+
+**The next command publishes live installers and advances the alpha feeds.**
+Run it only when ready to release. It uses the current package version, loads
+the local P12 settings from `private-signing/mac-signing.env` and selects the
+saved `cerms5-notary` Keychain profile. It requires signed Mac packaging.
+
+```sh
+npm run release:desktop:signed
+```
+
+The runner keeps the version and recorded notes and builds the desktop once.
+It packages Windows x64 and a signed,
+notarized universal Mac DMG and ZIP. The publisher checks the Mac signature and
+stapled ticket, verifies the uploaded files against their hashes and advances
+the two feeds. It prints the installer links. No Git commit, tag or GitHub push
+is required. The bare `npm run release:desktop` command relies on credentials
+already in the environment and can produce a manual-only Mac build.
+`npm run release:alpha` is for a future version increment. Skip it for alpha.14.
+
+### 4. Verify delivery
+
+Check the first line of the [Windows feed](https://storage.googleapis.com/cerms-7af24-cerms5-releases/windows/alpha.yml)
+and [Mac feed](https://storage.googleapis.com/cerms-7af24-cerms5-releases/macos/alpha-mac.yml).
+Both should show the new version. Share the EXE and DMG links printed by the
+publisher. The ZIP is for the Mac updater. In an installed alpha on each platform,
+open **Settings → Software updates**, check for updates and review **What's new**.
+Finish any pending transactions before restarting. Confirm the installed version
+after reopening.
+
+### If a release stops
+
+- If the build failed before any upload, fix the error and repeat
+  `npm run release:desktop:signed` to build the same version.
+- If packaging succeeded and an upload or feed update failed, keep the exact files
+  in `release/` and run `npm run release:upload`. A partial update can advance one
+  feed before the other. Identical uploads are safe. Rebuilt packages may have
+  different bytes and cannot replace published files.
+- For a Windows-only current-version retry, use `npm run release:win` or
+  `npm run release:upload:win` for upload only. Preserve published versions.
+
+## How the changelog works
+
+`npm run release:alpha` validates the draft before incrementing the alpha version, records
 its notes under that version in the changelog, leaves a new empty Unreleased
 section, runs checks, builds the installer and publishes through the existing
 isolated Firebase release bucket. Use `### Added`, `### Changed` or `### Fixed`
@@ -155,6 +179,88 @@ for updater tests.
 
 ## Mac signing and CI
 
+### Project-local credential setup
+
+The user requested keeping reusable signing files in this project. The root
+`private-signing/` directory is ignored by Git. Its local `mac-signing.env`
+template is created with owner-only file permissions; the public blank template
+is `config/mac-signing.env.example`. Desktop packaging includes only `out`,
+package metadata and explicitly listed resources, not this private folder.
+Keep a separate encrypted backup: ignored files are not backed up by Git.
+
+The current Mac has two valid Developer ID Application identities in team
+`XHRFRBM2Z2` and Xcode's `notarytool`. Fresh setup reuses an existing identity;
+it does not revoke certificates, alter the signing team or publish a release.
+
+1. Open Keychain Access → login → My Certificates. Find the existing Developer ID
+   Application certificate for CERMS (Matthew Striks or RocMTSSolutions LLC.,
+   team `XHRFRBM2Z2`). Expand it to confirm its private key is present. Export
+   the certificate with its private key as a password-protected Personal
+   Information Exchange (`.p12`) file to
+   `private-signing/cerms-developer-id.p12`. Record the export password locally.
+   An existing P12 can be copied here instead if its password is known.
+2. Sign in to https://account.apple.com with the Apple account belonging to that
+   developer team. Under Sign-In and Security → App-Specific Passwords, generate
+   a password named CERMS Mac releases. This is the notarization password;
+   it is separate from both the P12 export password and normal Apple password.
+3. Edit `private-signing/mac-signing.env` locally. Set `CSC_KEY_PASSWORD` to the
+   export password, `APPLE_ID` to the developer Apple account email, and
+   `APPLE_APP_SPECIFIC_PASSWORD` to the generated password. Keep
+   `CSC_LINK="./private-signing/cerms-developer-id.p12"` and
+   `APPLE_TEAM_ID="XHRFRBM2Z2"`. Save as plain text. Never use `VITE_` variables
+   for signing credentials or paste filled credential files into chat/logs.
+4. Use a fresh Terminal at the project root. Node 22 supports loading the file
+   with `--env-file=private-signing/mac-signing.env`; ordinary release commands
+   do not automatically load this file. Existing exported environment variables
+   take precedence, so avoid mixing old CSC_/APPLE_ exports into this setup.
+   A configuration-only check (no build, upload or notarization submission) is:
+
+   ```sh
+   node --env-file=private-signing/mac-signing.env --input-type=module -e 'import { validateMacSigning } from "./scripts/mac-signing.mjs"; validateMacSigning(process.env); console.log("Signing configuration is complete.");'
+   ```
+
+This check only verifies required configuration is present. It does not prove
+the P12 password, certificate validity or Apple authentication. Validate those
+separately before the next explicitly requested release. Load the saved file
+into that release process; no release/versioning/publication is implied by
+completing credential setup. The Keychain-profile method below remains an
+alternative; the project-local file method does not require that profile.
+
+References: [Apple keychain export](https://support.apple.com/guide/keychain-access/import-and-export-keychain-items-kyca35961/mac),
+[app-specific passwords](https://support.apple.com/en-us/102654),
+[Apple notarization](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow),
+[electron-builder signing inputs](https://www.electron.build/docs/features/code-signing/).
+
+### Reusing the installed certificate securely
+
+The release scripts now also support an explicit installed signing identity through
+`CSC_NAME` and a saved notarization profile through `APPLE_KEYCHAIN_PROFILE`.
+The original P12 plus Apple ID/password inputs remain supported. Partial or mixed
+credential setups stop before versioning; Mac credentials are removed from the
+Windows child environment. Release settings are never embedded in the desktop.
+
+To save notarization credentials locally once, run this interactively in Terminal
+and enter credentials only into Apple's prompts:
+
+```sh
+xcrun notarytool store-credentials cerms5-notary
+```
+
+Then use `CSC_NAME` with the intended installed Developer ID identity and
+`APPLE_KEYCHAIN_PROFILE=cerms5-notary` for future releases. Do not put passwords in
+chat, source, release notes or artifacts. A P12 certificate does not contain the
+separate Apple notarization account password. Signed Mac publication still verifies
+the actual Developer ID signature and stapled notarization ticket; no manual or
+unsigned package may replace the signed update announcement.
+
+The earlier alpha.12 attempt left Mac unpublished while Windows .12 was eventually
+published independently. Alpha.13 supersedes that pending Mac attempt and ships
+both platforms with verified files before either feed advances. Preserve all
+older immutable files. Retry interrupted uploads with the exact staged artifacts
+and current version; do not rebuild or increment merely to retry an upload.
+
+### Initial setup history
+
 The initial signed `5.0.0-alpha.10` attempt failed before publication because
 electron-builder 26.15.3 used the certificate import password to unlock its
 temporary keychain. The build dependency is now pinned to 26.16.1, which passes
@@ -174,12 +280,13 @@ not announce updates. The first signed Mac build must be installed manually into
 Applications and launched there; subsequent signed releases can auto-update.
 Older GitHub-feed previews also need that first Firebase-feed installation.
 
-**Apple setup is currently missing.** Before automatic Mac updates can activate:
+For a fresh Mac, configure signing before publishing automatic updates:
 
 1. Enroll in the [Apple Developer Program](https://developer.apple.com/programs/).
 2. Create a [Developer ID Application certificate](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)
    and export it with its private key as a password-protected `.p12`. Keep it
-   outside the repository.
+   outside Git; the newly requested ignored `private-signing/` folder above is
+   supported for local storage.
 3. Configure the release terminal through a private environment/secret manager:
    `CSC_LINK` (certificate path), `CSC_KEY_PASSWORD` (export password), `APPLE_ID`,
    `APPLE_APP_SPECIFIC_PASSWORD` (not your normal Apple password), and

@@ -9,14 +9,26 @@
   font-size: 11px;
   border-radius: 20px;
 }
+.workspace-services {
+  display: flex;
+  align-items: center;
+}
+.service-status-trigger-compact {
+  width: 24px;
+  height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+}
 .service-green {
-  color: #2c7650;
+  color: var(--success-ink, #2c7650);
 }
 .service-yellow {
-  color: #8b671b;
+  color: var(--warning-ink, #8b671b);
 }
 .service-red {
-  color: #ac3e36;
+  color: var(--danger-ink, #ac3e36);
 }
 .service-dot {
   width: 8px;

@@ -1,3 +1,6 @@
+import { practiceService } from './practice-services'
+import { workspacePages } from './workspace-pages'
+import { diagnosticEvent, instrumentOperations, withDiagnostic } from '../shared/diagnostics'
 import { refundEndpoint, type RefundQuote, type RefundRequest } from '../shared/refund-policy'
 import {
   collection,
@@ -22,7 +25,7 @@ import {
   type PosSettings,
   type RegisterTotals,
 } from '../domain/pos'
-export function createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   const { auth, db } = getFirebaseServices(),
     path = `system/${reader.club}`
   let cursor: QueryDocumentSnapshot | undefined
@@ -47,6 +50,7 @@ export function createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       throw Object.assign(
         new Error(p.error?.message || 'Save not confirmed; retry the same request.'),
         {
+          code: p.error?.status,
           definitive: ['INVALID_ARGUMENT', 'FAILED_PRECONDITION'].includes(p.error?.status),
         },
       )
@@ -75,6 +79,7 @@ export function createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       throw Object.assign(
         Error(p.error?.message || 'Refund was not confirmed. Retry the same request.'),
         {
+          code: p.error?.status,
           definitive: ['INVALID_ARGUMENT', 'FAILED_PRECONDITION', 'PERMISSION_DENIED'].includes(
             p.error?.status,
           ),
@@ -82,10 +87,11 @@ export function createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       )
     return p.result
   }
-  return {
+  return instrumentOperations('pos', {
     refundQuote: (saleId: string) =>
       refundCall<RefundQuote>({ action: 'quote', business: reader.club, saleId }),
-    refund: (data: RefundRequest) => refundCall<{ saleId: string }>(data),
+    refund: (data: RefundRequest) =>
+      refundCall<{ saleId: string }>(data).finally(() => workspacePages.get(reader)?.clear()),
     async membershipRecipient(
       id: string,
     ): Promise<{ id: string; name: string; expiresAt: number | null }> {
@@ -167,7 +173,22 @@ export function createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
     async complete(request: SaleRequest) {
-      await call<{ saleId: string }>('completeSale', request)
+      await withDiagnostic(
+        'checkout.commit',
+        () =>
+          call<{ saleId: string }>('completeSale', request).finally(() =>
+            workspacePages.get(reader)?.clear(),
+          ),
+        request.requestId,
+      )
+      if (request.member?.draft || request.pendingMembers?.length)
+        diagnosticEvent('checkout.memberCreationConfirmed')
+      if (request.membershipAssignments?.length)
+        diagnosticEvent('checkout.membershipAssignmentConfirmed')
+      if (request.rentals?.some((rental) => !rental.renewalVisitId))
+        diagnosticEvent('checkout.rentalAdmissionConfirmed')
+      if (request.rentals?.some((rental) => !!rental.renewalVisitId))
+        diagnosticEvent('checkout.rentalRenewalConfirmed')
       return this.receipt(request.requestId)
     },
     async receipt(id: string) {
@@ -196,6 +217,15 @@ export function createPos(reader: Pick<MembershipReader, 'uid' | 'club'>) {
         ? ({ ...d.data(), cashDropCents: d.data().cashDropCents ?? 0 } as RegisterTotals)
         : emptyRegisterTotals(opening)
     },
-  }
+  })
 }
 export type PosClient = ReturnType<typeof createPos>
+
+export function createPos(
+  ...args: Parameters<typeof live_createPos>
+): ReturnType<typeof live_createPos> {
+  const practice = practiceService('createPos', args)
+  return practice === undefined
+    ? live_createPos(...args)
+    : (practice as ReturnType<typeof live_createPos>)
+}

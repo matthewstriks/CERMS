@@ -34,7 +34,9 @@ export default function AssistantSettings() {
             ? 'Local download installed.'
             : state.runtime === 'missing'
               ? 'Open Ollama to check the local download.'
-              : 'Local download not installed.'}
+              : state.runtime === 'unknown'
+                ? state.message
+                : 'Local download not installed.'}
       </p>
       <p>Remove the assistant model from this computer. Ollama and other models stay installed.</p>
       <div className="assistant-settings-actions">

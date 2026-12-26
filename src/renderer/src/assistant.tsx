@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUp, Check, CircleHelp, Download, Plus, Square, X } from 'lucide-react'
-import { assistantName, supportModelDownload, type AiSupportState } from '../../shared/ai-support'
+import { ArrowUp, Check, CircleHelp, Plus, Square, X } from 'lucide-react'
+import { assistantName, type AiSupportState } from '../../shared/ai-support'
+import AssistantSetup from './components/AssistantSetup'
 import './assistant.css'
+import { permissionDefinitions } from '../../domain/staff-permissions'
 
 function Assistant() {
   const [state, setState] = useState<AiSupportState | null>(null)
+  const acceptState = useCallback((value: AiSupportState) => {
+    setState((previous) =>
+      !previous || (value.revision ?? 0) >= (previous.revision ?? 0) ? value : previous,
+    )
+  }, [])
   const [question, setQuestion] = useState('')
   const [error, setError] = useState('')
   const [userName, setUserName] = useState('')
@@ -13,11 +20,13 @@ function Assistant() {
   const input = useRef<HTMLTextAreaElement>(null)
   const stick = useRef(true)
   const busy = !!state?.busy
+  const assistantError =
+    error || state?.emailError || (state?.setup?.error ? undefined : state?.error)
   const pending = state?.turns.at(-1)?.role === 'user' ? state.turns.at(-1)?.text : undefined
   async function action(run: () => Promise<AiSupportState>) {
     setError('')
     try {
-      setState(await run())
+      acceptState(await run())
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Please try again.')
     }
@@ -25,12 +34,12 @@ function Assistant() {
   useEffect(() => {
     let active = true
     const stop = window.desktop.onAiSupportState((value) => {
-      if (active) setState(value)
+      if (active) acceptState(value)
     })
     void window.desktop
       .getAiSupportState()
       .then((value) => {
-        if (active) setState(value)
+        if (active) acceptState(value)
       })
       .catch(() => {
         if (active) setError('Could not check setup. Try again.')
@@ -45,7 +54,7 @@ function Assistant() {
       active = false
       stop()
     }
-  }, [])
+  }, [acceptState])
   useEffect(() => {
     if (stick.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight
   }, [state?.turns, state?.busy])
@@ -104,7 +113,7 @@ function Assistant() {
           if (n) stick.current = n.scrollHeight - n.scrollTop - n.clientHeight < 96
         }}
       >
-        {!hasTurns && (
+        {!hasTurns && state?.modelReady && state.setup?.stage !== 'ready' && (
           <section className="assistant-welcome">
             <span className="assistant-welcome-mark">
               <CircleHelp size={34} />
@@ -113,66 +122,17 @@ function Assistant() {
             <p>Ask about members, checkout, rentals, or anything CERMS.</p>
           </section>
         )}
-        {(!state || state.busy === 'checking') && !hasTurns && (
-          <p className="assistant-setup-status" role="status">
-            Checking setup…
-          </p>
-        )}
-        {state && !state.modelReady && state.busy !== 'checking' && (
-          <section className="assistant-setup" aria-label="Set up CERMS Assistant">
-            <h2>{state.runtime === 'missing' ? 'One quick setup' : 'Download CERMS Assistant'}</h2>
-            <p>
-              {state.runtime === 'missing'
-                ? 'Install and open Ollama, then come back here.'
-                : 'Free local answers. One download.'}
-            </p>
-            {state.runtime === 'missing' ? (
-              <div className="assistant-buttons">
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => void action(() => window.desktop.setupAiSupport())}
-                >
-                  Download Ollama
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => void action(() => window.desktop.getAiSupportState())}
-                >
-                  I installed Ollama
-                </button>
-              </div>
-            ) : state.runtime === 'unsupported' ? (
-              <p>Setup is available on Windows and Mac.</p>
-            ) : (
-              <>
-                <p className="assistant-small">{supportModelDownload}</p>
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => void action(() => window.desktop.setupAiSupport())}
-                >
-                  <Download size={17} />
-                  Download CERMS Assistant
-                </button>
-              </>
-            )}
-            {state.busy === 'download' && (
-              <div className="assistant-download" role="status">
-                <progress
-                  aria-label="CERMS Assistant download progress"
-                  max={100}
-                  {...(state.percent !== undefined ? { value: state.percent } : {})}
-                />
-                <span>
-                  {state.percent !== undefined ? `${state.percent}%` : 'Preparing download…'}
-                </span>
-                <button onClick={() => void action(() => window.desktop.cancelAiSupport())}>
-                  Pause download
-                </button>
-              </div>
-            )}
-          </section>
+        {!hasTurns && (
+          <AssistantSetup
+            state={state}
+            action={action}
+            onReady={() => input.current?.focus()}
+            onLater={() => {
+              void window.desktop
+                .closeAssistant()
+                .catch(() => setError('Use the window close control.'))
+            }}
+          />
         )}
         {state?.turns.map((turn, index) => (
           <article key={index} className={`assistant-message assistant-message-${turn.role}`}>
@@ -181,6 +141,47 @@ function Assistant() {
             </span>
             <div className="assistant-bubble">
               <div className="assistant-message-text">{turn.text}</div>
+              {turn.access && (
+                <details className="assistant-sources assistant-permissions">
+                  <summary>Permissions for this answer</summary>
+                  {turn.access.status === 'verified' ? (
+                    <>
+                      <p>
+                        {turn.access.owner ? 'Owner account' : 'Staff account'} ·{' '}
+                        {turn.access.devSystem ? 'Dev System' : 'Current saved business'}
+                      </p>
+                      <ul>
+                        {permissionDefinitions.map(({ key, label }) => (
+                          <li key={key}>
+                            {label}:{' '}
+                            {turn.access?.status === 'verified' && turn.access.permissions[key]
+                              ? 'Allowed'
+                              : 'Not allowed'}
+                          </li>
+                        ))}
+                        <li>
+                          Create new memberships:{' '}
+                          {turn.access.createMembers ? 'Allowed' : 'Not allowed'}
+                        </li>
+                        <li>
+                          Create staff accounts and assign permissions:{' '}
+                          {turn.access.owner ? 'Allowed' : 'Not allowed'}
+                        </li>
+                      </ul>
+                      <p>
+                        Checked for this question. Actions still require the normal business and
+                        record checks.
+                      </p>
+                    </>
+                  ) : (
+                    <p>
+                      {turn.access.status === 'signed-out'
+                        ? 'You are signed out. Sign in before using business features.'
+                        : 'Current permissions could not be verified. Guidance cannot confirm that your account may perform this action.'}
+                    </p>
+                  )}
+                </details>
+              )}
               {!!turn.sources?.length && (
                 <details className="assistant-sources">
                   <summary>Help articles · {turn.sources.length}</summary>
@@ -218,9 +219,9 @@ function Assistant() {
           </button>
         )}
       </div>
-      {(error || state?.error || state?.emailError) && (
+      {assistantError && (
         <p className="assistant-error" role="alert">
-          {error || state?.error || state?.emailError}
+          {assistantError}
         </p>
       )}
       <footer className="assistant-footer">

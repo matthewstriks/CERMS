@@ -1,0 +1,35 @@
+# Staff training with live application components
+
+The isolated training entry renders `App` and its actual feature components, including CreateMemberForm/CreateMemberDialog, PointOfSale, CatalogEditor, StaffDialog, register count/ledger, rentals, history, reports and messaging. The gold practice banner and collapsible offline guide are the additional UI. Hiding the guide leaves the full live layout width. The old simplified TrainingPages is no longer used.
+
+## Data and business behavior
+
+`practice-services.ts` is a dormant factory resolver in the live app. Normal factories call their original live implementation unchanged. Only the training entry installs a resolver, which supplies `PracticeWorkspace` adapters before any live client initialization. Missing practice services throw; `getFirebaseServices` also refuses initialization in practice. Live permissions and write guards are unchanged.
+
+`PracticeDatabase` persists sample documents in IndexedDB within a new, nonpersistent Electron partition. Its serialized copy-on-write transactions roll back on failed validation or persistence. They implement the injected local document/query/transaction interface used by the actual server implementations of checkout, rental management, discounts, refunds, staff account/profile management, notes and messages. These handlers contain no initialized Admin SDK or credentials; dependencies are local. Simulated Auth creates only local records and discards passwords. The renderer-only `node:crypto` alias uses pinned SHA-256/randomness helpers, while server/main builds retain native crypto. The live checkout domain generated bundle is reused, so validation, idempotent order fulfillment, multiple recipients, pricing, tax, discounts, stock, membership expiry, visit claims and register totals use the current implementation.
+
+Sample records include active/expired/DNA members, three product types/categories, an active visit and historical receipt/register. Adapter reads expose the live view models and bounded result pages. Catalog saving uses shared validation/version checks, register dialogs use shared denomination validation, reports use the live summarizers, and activity lookup uses shared filters. Files/images are local only. Print/email controls use clearly local simulated destinations or deny external output; no actual browser, printer, account, AI installer or network capability is exposed.
+
+## Courses and permissions
+
+Employee course: Overview, Members, Admissions & rentals, POS, Registers, History, Reports and Messages. Five saved-outcome exercises cover opening with $100, viewing Alex's member record, rental plus retail checkout at L-7, completed visit checkout, and reconciled drawer closeout. Catalog/staff/business-settings lessons and routes are excluded; direct practice actions also enforce the employee permission set.
+
+Manager/owner course adds Products, Users & permissions, Settings and the actual unavailable Events page. Its ten exercises include the common shift plus the full Morgan Reed membership form/checkout, creating three active positive-price products (Practice water, Practice monthly, Practice locker with the correct type/duration), and creating Taylor Trainer with an example.test email and required permissions. Opening drafts or renaming seeded products does not count as creation. Live owner-only member/staff restrictions remain; the advanced course simulates owner access only inside local sample data.
+
+Course selection uses fixed-owner UID or saved manageProducts/editStaffProfiles/closeOtherRegisters capabilities, never editable rank/email. Advanced users may choose the employee course in Settings. This teaches roles without changing live rights. Lessons and offline chat answers are course-filtered.
+
+## Completion and isolation
+
+Course version 2 completion requires every applicable tab to be visited/reviewed and every outcome check to pass. The training renderer requests completion; the native window re-evaluates the local proof with the same pure completion predicate and checks the selected course before acknowledging. A renderer flag/console request alone does not mark completion. This is a local preference, not a credential or permission grant.
+
+`openTraining` resolves on close with the verified completion result. The original live renderer saves only a completion marker keyed by user UID, business, course and course version in its own localStorage. It survives restarts on that device, removes the top-bar entry and leaves Settings → Staff training → Practice again. Partial progress does not hide the entry. Retaking/resetting practice does not erase earlier full completion. A changed course/version can show training again. No Firebase profile field or remote completion collection is added.
+
+The native practice window still has no preload, Node integration, privileged IPC or shared persistence. Its local desktop-shaped object is only a renderer simulation. Default/live cookies, tokens, drafts and caches are inaccessible; main creation menu actions remain disabled during training. Network/CSP deny Firebase, backend, Storage, Ollama and all external services. Only bundled UI assets and same-origin local image blobs are permitted. Normal live inline styling is allowed so the shared forms render correctly; scripts, frames, objects and workers retain their restrictions. Native completion evaluation does not grant training a host bridge. Closing clears the partition and restores the original live window/session.
+
+## Verification and rollout
+
+Verified with 21 focused practice/fixture/help checks, 25 live-service/read-only checks and TypeScript/build. `tests/practice-workspace.test.ts` covers actual checkout fulfillment/retry, atomic failures, member reservations/edit conflicts/deletion, register retry/immutable closeout, staff account validation/password omission, employee gates, complete saved outcomes, catalog creation, persistence rollback, local messaging and SHA-256 parity.
+
+Both `node scripts/training-smoke.mjs` (management) and `node scripts/training-smoke.mjs --employee` passed against the reused build. They exercised the actual screens and applicable complete course, verified native proof validation and rejected a completion signal without outcomes, confirmed separate nonpersistent sessions/no preload/network denial/disabled native creation menus, and checked top-entry removal, Settings retakes, reload persistence, fresh sample re-entry, preserved live storage and per-user separation. Practice POS and full member-form screenshots were visually reviewed. The flows recorded zero external practice requests, production writes, actual accounts/emails/print/installer actions or page errors. Customer instructions are in `docs/help/training.md` and `docs/help/training-management.md`.
+
+No Firebase deployment, production seed/profile/Auth mutation, desktop packaging/publication or release-version increment is authorized by this training change. Completed desktop changes wait for the next deliberate release.

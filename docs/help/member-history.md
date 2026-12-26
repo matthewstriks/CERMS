@@ -9,9 +9,9 @@ keywords: member history activity log view event created notes orders visits fil
 
 1. Find the customer in Members and open View.
 2. Check identity, plan, expiration, DNA/Read notes flags and contact details.
-3. Review notes, recorded visits/orders and attachments in their sections. Use an attachment's own View/Download action.
+3. Review notes, recorded visits/orders and attachments in their sections. Lists show at most 50 records per page; use Previous/Next. Visit and order history have independent pages, ordered by record ID. Use an attachment's own View/Download action.
 4. Where available, open the member activity log beneath notes to inspect recorded creation/view events. Entries show recorded staff attribution and time when available.
-5. For a financial question, open the saved receipt in POS History/Sales & payments or Reports; a profile's current plan is not a financial ledger.
+5. For a financial question, open the saved receipt in History → Sales & payments or Reports; a profile's current plan is not a financial ledger.
 
 ## Reading older information
 

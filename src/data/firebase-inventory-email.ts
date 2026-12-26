@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations } from '../shared/diagnostics'
 import { doc, getDoc } from 'firebase/firestore/lite'
 import { getFirebaseServices } from './firebase-membership'
 import type { MembershipReader } from './membership-contracts'
@@ -6,7 +8,7 @@ import {
   inventoryRecipients,
   type InventoryEmailSettings,
 } from '../shared/inventory-email-policy'
-export function createInventoryEmailSettings(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createInventoryEmailSettings(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   async function call(data: Record<string, unknown>): Promise<InventoryEmailSettings> {
     const { auth, db } = getFirebaseServices()
     if (auth.currentUser?.uid !== reader.uid) throw Error('Sign in again.')
@@ -40,9 +42,18 @@ export function createInventoryEmailSettings(reader: Pick<MembershipReader, 'uid
       revision: result.revision,
     }
   }
-  return {
+  return instrumentOperations('inventorySettings', {
     get: () => call({ action: 'get' }),
     save: (enabled: boolean, recipients: string[], expectedRevision: number) =>
       call({ action: 'save', enabled, recipients, expectedRevision }),
-  }
+  })
+}
+
+export function createInventoryEmailSettings(
+  ...args: Parameters<typeof live_createInventoryEmailSettings>
+): ReturnType<typeof live_createInventoryEmailSettings> {
+  const practice = practiceService('createInventoryEmailSettings', args)
+  return practice === undefined
+    ? live_createInventoryEmailSettings(...args)
+    : (practice as ReturnType<typeof live_createInventoryEmailSettings>)
 }

@@ -1,3 +1,7 @@
+import { listPageSize } from '../domain/pagination'
+import { createWorkspacePages, workspacePages } from './workspace-pages'
+import { isPracticeSession } from './practice-services'
+import { diagnosticFailure, withDiagnostic, instrumentOperations } from '../shared/diagnostics'
 import {
   validNotificationSoundPreference,
   defaultNotificationSoundPreference,
@@ -65,6 +69,8 @@ function createServices() {
 }
 
 export function getFirebaseServices() {
+  if (isPracticeSession())
+    throw Error('Live Firebase is unavailable in the isolated practice workspace.')
   services ??= createServices()
   return services
 }
@@ -97,199 +103,257 @@ export async function connectMembership(
   email: string,
   password: string,
 ): Promise<MembershipReader> {
-  services ??= createServices()
-  const { auth } = services
-  await signOut(auth)
-  try {
-    await signInWithEmailAndPassword(auth, email.trim(), password)
-    return await loadMembershipSession()
-  } catch (error) {
+  return withDiagnostic('auth.signIn', async () => {
+    services ??= createServices()
+    const { auth } = services
     await signOut(auth)
-    throw new Error(membershipError(error))
-  }
+    try {
+      await withDiagnostic('auth.credentials', () =>
+        signInWithEmailAndPassword(auth, email.trim(), password),
+      )
+      return await loadMembershipSession()
+    } catch (error) {
+      await signOut(auth)
+      throw new Error(membershipError(error))
+    }
+  })
 }
 /** Rebuild all club-scoped readers from the authenticated user's saved access. */
-export async function loadMembershipSession(): Promise<MembershipReader> {
-  const { auth, db } = getFirebaseServices()
-  const user = auth.currentUser
-  if (!user) throw new Error('Your session has ended. Sign in again.')
-  const profile = await getDoc(doc(db, 'users', user.uid))
-  const fields = profile.data()
-  if (
-    !profile.exists() ||
-    !fields ||
-    typeof fields.access !== 'string' ||
-    !fields.access.trim() ||
-    fields.access.includes('/')
-  ) {
-    throw new Error(
-      'Your account has no valid CERMS club access. Contact your administrator; this app will not change your profile.',
-    )
-  }
-  const access: string = fields.access
-  const uid = user.uid
-  const permissions = await readStaffPermissions(uid, access).catch(() => ({
-    ...noStaffPermissions,
-  }))
-  let closed = false
-  const cursors = new Map<string, { snapshot: QueryDocumentSnapshot; fingerprint: string }>()
-  async function assertSession() {
-    if (closed || auth.currentUser?.uid !== uid)
-      throw new Error('Your session has ended. Sign in again.')
-    const current = await getDoc(doc(db, 'users', uid))
-    if (!current.exists() || current.data().access !== access)
-      throw new Error('Your club access has changed. Sign out and sign in again.')
-    if (closed) throw new Error('Your session has ended. Sign in again.')
-  }
-  return {
-    uid,
-    club: access,
-    permissions,
-    notificationSoundPreference: validNotificationSoundPreference(
-      fields.notificationSoundPreference,
-    )
-      ? { ...fields.notificationSoundPreference }
-      : { ...defaultNotificationSoundPreference },
-    themePreference: fields.themePreference === 'dark' ? 'dark' : 'light',
-    staffName: typeof fields.displayName === 'string' ? fields.displayName : 'CERMS staff',
-    close() {
-      closed = true
-      cursors.clear()
-    },
-    async list(request: MembershipQuery) {
-      await assertSession()
-      const value = request.search.trim()
-      if (value.length > 200) throw new Error('Please use a shorter search.')
-      const constraints: QueryNonFilterConstraint[] = []
-      const filters: (QueryFieldFilterConstraint | QueryCompositeFilterConstraint)[] = [
-        where('access', '==', access),
-      ]
-      if (request.dnaOnly) filters.push(where('dna', '==', true))
-      if (value) {
-        if (access === 'dev' && request.field === 'name')
-          filters.push(
-            or(
-              ...['searchFirst', 'searchLast', 'searchName'].map((field) =>
-                where(field, '==', normalizeMemberSearch(value)),
-              ),
-            ),
-          )
-        else if (access === 'dev' && request.field === 'id')
-          filters.push(where('searchId', '==', normalizeGovernmentId(value)))
-        else if (request.field === 'name')
-          filters.push(
-            or(
-              ...['fname', 'lname', 'name'].flatMap((field) =>
-                nameVariants(value).map((variant) => where(field, '==', variant)),
-              ),
-            ),
-          )
-        else if (request.field === 'dob') filters.push(where('dob', 'in', dobVariants(value)))
-        else if (request.field === 'number') {
-          if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
-            throw new Error('Enter a numeric CERMS membership number.')
-          filters.push(where('id_number', 'in', [Number(value), value]))
-        } else
-          filters.push(where(request.field === 'id' ? 'idnum' : 'membership_type', '==', value))
-      } else if (!request.dnaOnly) constraints.push(orderBy('creation_time', 'desc'))
-      const fingerprint = JSON.stringify([value, request.field, request.dnaOnly])
-      if (request.cursor) {
-        const cursor = cursors.get(request.cursor)
-        if (!cursor || cursor.fingerprint !== fingerprint)
-          throw new Error('This page has expired. Refresh the member list.')
-        constraints.push(startAfter(cursor.snapshot))
-      }
-      const result = await getDocs(
-        query(collection(db, 'members'), and(...filters), ...constraints, limit(26)),
+export async function loadMembershipSession(
+  expected?: Pick<MembershipReader, 'uid' | 'club'>,
+): Promise<MembershipReader> {
+  return withDiagnostic('auth.loadProfile', async () => {
+    const { auth, db } = getFirebaseServices()
+    const user = auth.currentUser
+    if (!user) throw new Error('Your session has ended. Sign in again.')
+    const profile = await getDoc(doc(db, 'users', user.uid))
+    const fields = profile.data()
+    if (
+      !profile.exists() ||
+      !fields ||
+      typeof fields.access !== 'string' ||
+      !fields.access.trim() ||
+      fields.access.includes('/')
+    ) {
+      throw new Error(
+        'Your account has no valid CERMS club access. Contact your administrator; this app will not change your profile.',
       )
-      if (closed) throw new Error('Your session has ended. Sign in again.')
-      const page = result.docs.slice(0, 25)
-      const nextCursor = result.docs.length > 25 ? crypto.randomUUID() : null
-      if (nextCursor) cursors.set(nextCursor, { snapshot: page[page.length - 1]!, fingerprint })
-      return {
-        members: page.map((record) => memberFromLegacy(record.id, record.data(), access)),
-        nextCursor,
+    }
+    const access: string = fields.access
+    const uid = user.uid
+    if (expected && (expected.uid !== uid || expected.club !== access))
+      throw new Error('Your saved business access has changed. Sign in again.')
+    const permissions = await readStaffPermissions(uid, access).catch((error: unknown) => {
+      diagnosticFailure('auth.loadPermissions', error)
+      if (expected) throw error
+      return { ...noStaffPermissions }
+    })
+    let closed = false
+    const cursors = new Map<string, { snapshot: QueryDocumentSnapshot; fingerprint: string }>()
+    async function assertSession() {
+      if (closed || auth.currentUser?.uid !== uid)
+        throw new Error('Your session has ended. Sign in again.')
+      const current = await getDoc(doc(db, 'users', uid))
+      if (!current.exists() || current.data().access !== access) {
+        pages.clear()
+        throw new Error('Your club access has changed. Sign out and sign in again.')
       }
-    },
-    async history(memberId) {
-      await assertSession()
-      if (!memberId || memberId.includes('/')) throw new Error('Invalid member ID.')
-      const member = await getDoc(doc(db, 'members', memberId))
-      if (!member.exists()) throw new Error('This member no longer exists.')
-      assertAccess(member.data(), access)
-      // Same equality filters as CERMS 4. No new composite indexes required.
-      const [visits, orders] = await Promise.all([
-        getDocs(
-          query(
-            collection(db, 'activity'),
-            where('access', '==', access),
-            where('memberID', '==', memberId),
-            limit(51),
-          ),
-        ),
-        getDocs(
-          query(
-            collection(db, 'orders'),
-            where('access', '==', access),
-            where('customerID', '==', memberId),
-            limit(51),
-          ),
-        ),
-      ])
-      if (closed) throw new Error('Your session has ended. Sign in again.')
-      return {
-        visitsLimited: visits.size > 50,
-        ordersLimited: orders.size > 50,
-        visits: visits.docs.slice(0, 50).map((record) => {
-          const data = record.data()
-          assertAccess(data, access)
-          const rental = Array.isArray(data.lockerRoomStatus) ? data.lockerRoomStatus : []
+      if (closed || auth.currentUser?.uid !== uid)
+        throw new Error('Your session has ended. Sign in again.')
+    }
+    const pages = createWorkspacePages()
+    const reader = instrumentOperations<MembershipReader>('membership', {
+      uid,
+      club: access,
+      permissions,
+      notificationSoundPreference: validNotificationSoundPreference(
+        fields.notificationSoundPreference,
+      )
+        ? { ...fields.notificationSoundPreference }
+        : { ...defaultNotificationSoundPreference },
+      themePreference: fields.themePreference === 'dark' ? 'dark' : 'light',
+      staffName: typeof fields.displayName === 'string' ? fields.displayName : 'CERMS staff',
+      close() {
+        closed = true
+        pages.clear()
+        workspacePages.delete(reader)
+        cursors.clear()
+      },
+      async list(request: MembershipQuery, reuseFirstPage = false) {
+        await assertSession()
+        const value = request.search.trim()
+        if (value.length > 200) throw new Error('Please use a shorter search.')
+        const constraints: QueryNonFilterConstraint[] = []
+        const filters: (QueryFieldFilterConstraint | QueryCompositeFilterConstraint)[] = [
+          where('access', '==', access),
+        ]
+        if (request.dnaOnly) filters.push(where('dna', '==', true))
+        if (value) {
+          if (access === 'dev' && request.field === 'name')
+            filters.push(
+              or(
+                ...['searchFirst', 'searchLast', 'searchName'].map((field) =>
+                  where(field, '==', normalizeMemberSearch(value)),
+                ),
+              ),
+            )
+          else if (access === 'dev' && request.field === 'id')
+            filters.push(where('searchId', '==', normalizeGovernmentId(value)))
+          else if (request.field === 'name')
+            filters.push(
+              or(
+                ...['fname', 'lname', 'name'].flatMap((field) =>
+                  nameVariants(value).map((variant) => where(field, '==', variant)),
+                ),
+              ),
+            )
+          else if (request.field === 'dob') filters.push(where('dob', 'in', dobVariants(value)))
+          else if (request.field === 'number') {
+            if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
+              throw new Error('Enter a numeric CERMS membership number.')
+            filters.push(where('id_number', 'in', [Number(value), value]))
+          } else
+            filters.push(where(request.field === 'id' ? 'idnum' : 'membership_type', '==', value))
+        } else if (!request.dnaOnly) constraints.push(orderBy('creation_time', 'desc'))
+        const fingerprint = JSON.stringify([value, request.field, request.dnaOnly])
+        if (request.cursor) {
+          const cursor = cursors.get(request.cursor)
+          if (!cursor || cursor.fingerprint !== fingerprint)
+            throw new Error('This page has expired. Refresh the member list.')
+          constraints.push(startAfter(cursor.snapshot))
+        }
+        const loadPage = async () => {
+          const result = await getDocs(
+            query(collection(db, 'members'), and(...filters), ...constraints, limit(listPageSize)),
+          )
+          const page = result.docs
+          const hasMore =
+            page.length === listPageSize &&
+            !(
+              await getDocs(
+                query(
+                  collection(db, 'members'),
+                  and(...filters),
+                  ...constraints.filter((c) => c.type !== 'startAfter'),
+                  startAfter(page.at(-1)!),
+                  limit(1),
+                ),
+              )
+            ).empty
+          if (closed) throw new Error('Your session has ended. Sign in again.')
+          const nextCursor = hasMore ? crypto.randomUUID() : null
+          if (nextCursor) cursors.set(nextCursor, { snapshot: page[page.length - 1]!, fingerprint })
           return {
-            id: record.id,
-            enteredAt: timestampToMillis(data.timeIn),
-            leftAt: timestampToMillis(data.timeOut),
-            rental: typeof rental[2] === 'string' ? rental[2] : '—',
-            location:
-              typeof rental[1] === 'string' || typeof rental[1] === 'number'
-                ? String(rental[1])
-                : '—',
+            members: page.map((record) => memberFromLegacy(record.id, record.data(), access)),
+            nextCursor,
           }
-        }),
-        orders: orders.docs.slice(0, 50).map((record) => {
-          const data = record.data()
-          assertAccess(data, access)
-          const tender = Array.isArray(data.paymentMethod) ? data.paymentMethod : []
-          return {
-            id: record.id,
-            placedAt: timestampToMillis(data.timestamp),
-            card: finiteNumber(tender[0]),
-            giftCard: finiteNumber(tender[1]),
-            cash: finiteNumber(tender[2]),
-            total: Array.isArray(data.total) ? finiteNumber(data.total[2]) : null,
+        }
+        const recent = !request.cursor && !request.dnaOnly && !value && request.field === 'name'
+        const page = await (recent ? pages.members.get(loadPage, reuseFirstPage) : loadPage())
+        if (closed || auth.currentUser?.uid !== uid)
+          throw new Error('Your session has ended. Sign in again.')
+        return page
+      },
+      async history(memberId, page = {}) {
+        await assertSession()
+        if (!memberId || memberId.includes('/')) throw new Error('Invalid member ID.')
+        const member = await getDoc(doc(db, 'members', memberId))
+        if (!member.exists()) throw new Error('This member no longer exists.')
+        assertAccess(member.data(), access)
+        // Keep legacy equality filters and record-ID ordering; no new indexes or live writes.
+        async function readHistory(kind: 'visits' | 'orders', token?: string) {
+          const name = kind === 'visits' ? 'activity' : 'orders'
+          const fingerprint = JSON.stringify(['history', kind, memberId])
+          const constraints: QueryNonFilterConstraint[] = []
+          if (token) {
+            const saved = cursors.get(token)
+            if (!saved || saved.fingerprint !== fingerprint)
+              throw new Error('This history page has expired. Reopen the member.')
+            constraints.push(startAfter(saved.snapshot))
           }
-        }),
-      }
-    },
-  }
+          const filters = [
+            where('access', '==', access),
+            where(kind === 'visits' ? 'memberID' : 'customerID', '==', memberId),
+          ]
+          const result = await getDocs(
+            query(collection(db, name), ...filters, ...constraints, limit(listPageSize)),
+          )
+          const last = result.docs.at(-1)
+          const more =
+            result.size === listPageSize &&
+            !(await getDocs(query(collection(db, name), ...filters, startAfter(last!), limit(1))))
+              .empty
+          const nextCursor = more ? crypto.randomUUID() : null
+          if (nextCursor) cursors.set(nextCursor, { snapshot: last!, fingerprint })
+          return { docs: result.docs, nextCursor }
+        }
+        const [visits, orders] = await Promise.all([
+          readHistory('visits', page.visitsCursor),
+          readHistory('orders', page.ordersCursor),
+        ])
+        if (closed) throw new Error('Your session has ended. Sign in again.')
+        return {
+          visitsLimited: !!visits.nextCursor,
+          visitsNextCursor: visits.nextCursor,
+          ordersLimited: !!orders.nextCursor,
+          ordersNextCursor: orders.nextCursor,
+          visits: visits.docs.map((record) => {
+            const data = record.data()
+            assertAccess(data, access)
+            const rental = Array.isArray(data.lockerRoomStatus) ? data.lockerRoomStatus : []
+            return {
+              id: record.id,
+              enteredAt: timestampToMillis(data.timeIn),
+              leftAt: timestampToMillis(data.timeOut),
+              rental: typeof rental[2] === 'string' ? rental[2] : '—',
+              location:
+                typeof rental[1] === 'string' || typeof rental[1] === 'number'
+                  ? String(rental[1])
+                  : '—',
+            }
+          }),
+          orders: orders.docs.map((record) => {
+            const data = record.data()
+            assertAccess(data, access)
+            const tender = Array.isArray(data.paymentMethod) ? data.paymentMethod : []
+            return {
+              id: record.id,
+              placedAt: timestampToMillis(data.timestamp),
+              card: finiteNumber(tender[0]),
+              giftCard: finiteNumber(tender[1]),
+              cash: finiteNumber(tender[2]),
+              total: Array.isArray(data.total) ? finiteNumber(data.total[2]) : null,
+            }
+          }),
+        }
+      },
+    })
+    workspacePages.set(reader, pages)
+    return reader
+  })
 }
 
 export async function disconnectMembership(): Promise<void> {
-  if (services) await signOut(services.auth)
+  return withDiagnostic('auth.signOut', async () => {
+    if (services) await signOut(services.auth)
+  })
 }
 
 /** Only called after the user explicitly submits the forgot-password form. */
 export async function requestPasswordReset(email: string): Promise<void> {
-  services ??= createServices()
-  try {
-    await sendPasswordResetEmail(services.auth, email.trim())
-  } catch (error) {
-    if (
-      error &&
-      typeof error === 'object' &&
-      'code' in error &&
-      error.code === 'auth/user-not-found'
-    )
-      return
-    throw new Error(membershipError(error))
-  }
+  return withDiagnostic('auth.resetPassword', async () => {
+    services ??= createServices()
+    try {
+      await sendPasswordResetEmail(services.auth, email.trim())
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 'auth/user-not-found'
+      )
+        return
+      throw new Error(membershipError(error))
+    }
+  })
 }

@@ -1,20 +1,20 @@
 ---
 id: service-status
-keywords: service status login Services green yellow red internet Auth Database API Storage outage provider refresh
+keywords: service status login Services green yellow red dot dark mode toolbar internet Auth Database API Storage outage provider refresh
 ---
 
-# Checking the login-page service indicators
+# Checking service status
 
 ## Steps
 
-1. On the opening login screen, select Services to open Service status.
+1. On the opening login screen, select Services to open Service status. Inside the application, select the small colored dot immediately to the right of the dark mode icon to open the same panel.
 2. Review the separate Internet, Auth, Database, API and Storage rows and their explanations.
 3. Check the last-check time and select Refresh if the result is old or your connection changed.
-4. Close the panel with its close control, Escape or an outside click. You can still attempt sign-in/password reset while indicators are checking.
+4. Close the panel with its close control, Escape or an outside click. You can still use the app or attempt sign-in/password reset while indicators are checking.
 
 ## Colors
 
-Green means no reported issue, yellow means checking/limited/unknown/degraded, and red means the device appears offline or a provider reports an outage. The overall dot shows the most severe state. Old results become unverified rather than staying green indefinitely. Checks repeat while signed out and on relevant connection/focus changes.
+Green means no reported issue, yellow means checking/limited/unknown/degraded, and red means the device appears offline or a provider reports an outage. The overall dot shows the most severe state. Old results become unverified rather than staying green indefinitely. Checks repeat every minute on the login screen and inside the application, and on relevant connection/focus changes. The dot is omitted in isolated offline training.
 
 ## What the indicators cannot prove
 

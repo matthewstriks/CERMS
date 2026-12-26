@@ -1,3 +1,5 @@
+import { practiceService } from './practice-services'
+import { instrumentOperations, withDiagnostic } from '../shared/diagnostics'
 import {
   collection,
   doc,
@@ -25,7 +27,7 @@ import type {
   ReportSource,
 } from '../domain/reports'
 export const reportRecordLimit = 20_000
-export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(reader.club) || !/^[a-zA-Z0-9_-]{1,128}$/.test(reader.uid))
     throw new Error('Invalid reporting business.')
   const { auth, db } = getFirebaseServices()
@@ -67,9 +69,9 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       cursor = next
     }
   }
-  async function source<T>(load: () => Promise<T[]>): Promise<ReportSource<T>> {
+  async function source<T>(kind: string, load: () => Promise<T[]>): Promise<ReportSource<T>> {
     try {
-      return { rows: await load() }
+      return { rows: await withDiagnostic(`reports.${kind}`, load) }
     } catch (e) {
       return {
         error:
@@ -77,7 +79,7 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       }
     }
   }
-  return {
+  return instrumentOperations('reports', {
     async load(range: ReportRange, signal: AbortSignal): Promise<ReportData> {
       await session(signal)
       const path = `system/${reader.club}`
@@ -86,7 +88,7 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
           throw new Error('A record outside the selected business was rejected.')
       }
       const [sales, members, rentals, registers] = await Promise.all([
-        source<SaleReceipt>(async () => {
+        source<SaleReceipt>('sales', async () => {
           const rows = await all(
             `${path}/sales`,
             [
@@ -113,7 +115,7 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
             return { ...data, id: s.id, createdAt } as SaleReceipt
           })
         }),
-        source<ReportMember>(async () =>
+        source<ReportMember>('members', async () =>
           (await all('members', [where('access', '==', reader.club)], signal)).map((s) => {
             const d = s.data()
             scoped(d)
@@ -128,7 +130,7 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
             }
           }),
         ),
-        source<ReportRental>(async () =>
+        source<ReportRental>('rentals', async () =>
           (await all('activity', [where('access', '==', reader.club)], signal)).flatMap((s) => {
             const d = s.data()
             scoped(d)
@@ -147,7 +149,7 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
             }
           }),
         ),
-        source<ReportRegister>(async () => {
+        source<ReportRegister>('registers', async () => {
           const rows = await all(
             `${path}/registers`,
             [
@@ -191,5 +193,14 @@ export function createReports(reader: Pick<MembershipReader, 'uid' | 'club'>) {
         registers,
       }
     },
-  }
+  })
+}
+
+export function createReports(
+  ...args: Parameters<typeof live_createReports>
+): ReturnType<typeof live_createReports> {
+  const practice = practiceService('createReports', args)
+  return practice === undefined
+    ? live_createReports(...args)
+    : (practice as ReturnType<typeof live_createReports>)
 }

@@ -1,6 +1,7 @@
 import { loadReleaseNotes } from './changelog.cjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { validateMacSigning } from './mac-signing.mjs'
 export async function validateRelease({ tag, platform, release = false, env = process.env } = {}) {
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
   const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'))
@@ -26,17 +27,7 @@ export async function validateRelease({ tag, platform, release = false, env = pr
     'Client config must contain public identifiers only',
   )
   if (release && platform === 'macos' && env.CERMS_MAC_SIGNED_RELEASE === '1') {
-    for (const name of [
-      'CSC_LINK',
-      'CSC_KEY_PASSWORD',
-      'APPLE_ID',
-      'APPLE_APP_SPECIFIC_PASSWORD',
-      'APPLE_TEAM_ID',
-    ])
-      assert.ok(
-        env[name],
-        `Configure the ${name} GitHub signing/notarization secret before a macOS release`,
-      )
+    validateMacSigning(env)
   }
   loadReleaseNotes(pkg.version)
   return { version: pkg.version, prerelease: pkg.version.includes('-') }

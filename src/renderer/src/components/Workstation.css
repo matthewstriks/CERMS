@@ -1,0 +1,108 @@
+.workstation-content:not([hidden]) {
+  display: contents;
+}
+.workstation-content[hidden],
+.workstation-content[hidden] dialog,
+.workstation-content[hidden] [popover] {
+  display: none !important;
+}
+.workstation-cover {
+  width: min(410px, calc(100vw - 48px));
+  padding: 32px;
+  border-radius: 18px;
+  border: 1px solid #ffffff35;
+  box-shadow: 0 28px 80px #010c0a66;
+  color: var(--ink);
+  background: var(--surface, #fff);
+}
+.workstation-cover::backdrop {
+  background:
+    radial-gradient(ellipse at 52% 25%, #194f3f, transparent 65%),
+    linear-gradient(145deg, #071c18, #08352a 72%, #051b15);
+}
+.workstation-brand,
+.workstation-cover p[role='status'],
+.workstation-settings h2,
+.workstation-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workstation-brand {
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 2px;
+  color: var(--accent-ink, var(--green));
+}
+.workstation-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.workstation-cover h1 {
+  font-size: 23px;
+  margin: 22px 0 16px;
+}
+.workstation-cover label,
+.workstation-settings label {
+  font-size: 13px;
+}
+.workstation-cover p,
+.workstation-settings p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.workstation-cover p[role='alert'],
+.workstation-settings p[role='alert'] {
+  color: var(--danger-ink, #922d27);
+}
+.workstation-cover p[role='status'] svg {
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workstation-cover p[role='status'] svg {
+    animation: workstation-spin 1.1s linear infinite;
+  }
+}
+@keyframes workstation-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.workstation-cover input,
+.workstation-settings select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  background: var(--surface, #fff);
+  padding: 10px;
+  border-radius: 8px;
+}
+.workstation-cover input {
+  display: block;
+  width: 100%;
+  margin: 9px 0 16px;
+  font-size: 16px;
+}
+.workstation-cover button {
+  width: 100%;
+  min-height: 40px;
+}
+.workstation-signout {
+  margin-top: 10px;
+}
+.workstation-settings h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.workstation-settings label {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.workstation-settings select {
+  margin-left: auto;
+}
+.workstation-settings input {
+  accent-color: var(--green);
+}

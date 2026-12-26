@@ -1,10 +1,39 @@
 # Help articles and feature coverage
 
-The local support library contains 68 customer-facing, task-based guides in
+The local support library contains 76 customer-facing, task-based guides in
 [help/](help/). These replace the earlier 16 short summaries. The articles are
 bundled with the installed app and are the actual source used by local AI support;
 updating them does not retrain or download a model. They become available to
 installed customers in the next explicitly published desktop release.
+
+The support-ticket guide also documents automatic private process diagnostics,
+recent-history retention, report snapshots, missing outcomes after crashes and
+the distinction between checkout confirmation and later receipt failures.
+The assistant setup guide covers fresh per-question permission checks, the
+per-answer permission snapshot, independent staff rights and unavailable access.
+It now also covers the guided installer, automatic model download, separate
+progress, pause/retry/reopening and Set up later. Model removal points back to
+Start setup for reinstallation.
+Setup recovery also explains the older-build “Redirect was cancelled” error and
+the official graphical Ollama installer workaround, followed by automatic model setup.
+It covers Check connection, restarting Ollama inside a Windows VM and retrying
+from older versions that still show installation instructions.
+
+Staff training is covered by its own guide: entering the isolated practice
+database, shared live forms/POS, role-specific courses, saved-outcome exercises,
+offline coach, reset and returning to live. Full completion persists on the device
+and moves the top-bar entry into Settings. The advanced guide covers membership,
+retail/rental catalog and staff-account creation using the actual forms.
+
+The pagination guide covers 50-result pages throughout business and training
+lists, independent member histories, loaded-record search coverage, required
+notes/duplicate review, and message read-receipt protection while browsing older
+pages. The active Admissions & rentals/Overview visit displays stay continuous.
+
+History now has its own Sales & payments and Activity & rentals sections. The
+past-rental guide covers full saved-activity lookup by exact product/assignment,
+members and dates, with bounded pages, progress/cancel, missing-name handling and
+the distinction between historical records and current rental editing.
 
 ## Coverage review
 
@@ -28,15 +57,23 @@ recommended as troubleshooting.
 
 ### Getting started, access and personal settings
 
-- [Getting started and finding the right screen](help/getting-started.md)
-- [Signing in and resetting a password](help/login.md)
-- [Checking the login-page service indicators](help/service-status.md)
+- [Recovering a crashed or frozen window](help/window-recovery.md) covers saved carts, payment checks and private incident emails.
+- [Locking CERMS and returning after sleep](help/workstation.md) covers manual and idle locks, optional password verification, wake checks and recovery.
+- [Publishing announcement banners and targeted download links](help/announcements.md)
+- [Getting started and finding the right screen](help/getting-started.md) covers opening CERMS twice, restoring a minimized window and returning to Training.
+- [Practicing in staff training mode](help/training.md)
+- [Completing manager and owner training exercises](help/training-management.md)
+- [Browsing lists fifty results at a time](help/pagination.md)
+- [Finding past rental occupants by product and assignment](help/activity-history.md)
+- [Signing in and resetting a password](help/login.md) also covers the animated startup screen, reduced motion, first-page preloading, the startup wait limit and how to refresh Members, Products and POS.
+- [Checking service status on login and in the app toolbar](help/service-status.md)
 - [Finding app details, menu commands and keyboard shortcuts](help/app-details.md)
 - [Checking business access and changing system](help/business-access.md)
 - [Changing your own display name](help/account-name.md)
 - [Changing and verifying your login email](help/account-email.md)
 - [Changing your password while signed in](help/account-password.md)
 - [Changing appearance and notification sounds](help/theme-sounds.md)
+- [Setting up desktop notifications](help/desktop-notifications.md) covers account preferences on each computer, unread messages, rental lead times, completed downloads and checking OS delivery.
 
 ### Members, identity, notes and attachments
 
@@ -111,7 +148,7 @@ recommended as troubleshooting.
 ### Installation, updates, AI and support
 
 - [Installing CERMS on Windows or Mac](help/installation.md)
-- [Updating CERMS and Mac installation](help/updates.md)
+- [Updating CERMS and Mac installation](help/updates.md) covers download progress on the Windows taskbar and Mac Dock, including overlapping assistant downloads.
 - [Installation and update confirmation emails](help/installation-email.md)
 - [Setting up CERMS Assistant](help/local-ai.md)
 - [Removing or reinstalling the CERMS Assistant download](help/assistant-remove.md)

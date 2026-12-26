@@ -16,7 +16,7 @@ This removes only the fixed CERMS Assistant model from this computer. Ollama and
 3. When Local download installed appears, select Remove assistant download.
 4. Review the native confirmation. Cancel leaves the model installed; Remove download deliberately removes it.
 5. Wait for Local download not installed. A current idle conversation is finished and queued for its usual quality-assurance review after successful removal.
-6. To reinstall later, select Open CERMS Assistant and Download CERMS Assistant. Internet is required for that download; local answers can work offline afterward.
+6. To reinstall later, select Open CERMS Assistant and Start setup. CERMS reuses Ollama and downloads the AI model automatically. Internet is needed for that download; local answers can work offline afterward.
 
 ## If unavailable or unsuccessful
 

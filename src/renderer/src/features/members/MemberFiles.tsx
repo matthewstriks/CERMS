@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createMemberFiles } from '../../../../data/firebase-member-files'
 import { hasStaffPermission } from '../../../../domain/staff-permissions'
@@ -35,8 +36,17 @@ export default function MemberFiles({
       alive.current = false
     }
   }, [])
+  const attachments: (
+    | { kind: 'new'; file: MemberAttachment }
+    | { kind: 'legacy'; file: Member['files'][number]; index: number }
+  )[] = [
+    ...rows.map((file) => ({ kind: 'new' as const, file })),
+    ...member.files.map((file, index) => ({ kind: 'legacy' as const, file, index })),
+  ]
+  const pagination = useListPage(attachments, `${reader?.uid}:${reader?.club}:${member.id}`)
   async function load(reset = true, clearError = true) {
     if (!client) return
+    if (reset) pagination.reset()
     setLoading(true)
     if (clearError) setError('')
     try {
@@ -146,64 +156,74 @@ export default function MemberFiles({
       )}
       {loading && <p role="status">Loading files…</p>}
       <ul className="member-files">
-        {rows.map((file) => (
-          <li key={file.id}>
-            <div>
-              <strong>{file.name}</strong>
-              <small>
-                {(file.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB ·{' '}
-                {file.uploadedBy}
-                {file.createdAt !== null ? ` · ${new Date(file.createdAt).toLocaleString()}` : ''}
-              </small>
-            </div>
-            <div className="button-row">
-              {file.viewable && (
-                <button
-                  disabled={busy}
-                  onClick={() => void open(file, false)}
-                  aria-label={`View ${file.name}`}
-                >
-                  View
-                </button>
-              )}
+        {pagination.rows.map((entry) => {
+          if (entry.kind === 'new') {
+            const file = entry.file
+            return (
+              <li key={file.id}>
+                <div>
+                  <strong>{file.name}</strong>
+                  <small>
+                    {(file.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB
+                    · {file.uploadedBy}
+                    {file.createdAt !== null
+                      ? ` · ${new Date(file.createdAt).toLocaleString()}`
+                      : ''}
+                  </small>
+                </div>
+                <div className="button-row">
+                  {file.viewable && (
+                    <button
+                      disabled={busy}
+                      onClick={() => void open(file, false)}
+                      aria-label={`View ${file.name}`}
+                    >
+                      View
+                    </button>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={() => void open(file, true)}
+                    aria-label={`Download ${file.name}`}
+                  >
+                    Download
+                  </button>
+                </div>
+              </li>
+            )
+          }
+          const { file, index } = entry
+          return (
+            <li key={`legacy-${index}`}>
+              <div>
+                <strong>{file.name}</strong>
+                <small>Existing attachment</small>
+              </div>
               <button
-                disabled={busy}
-                onClick={() => void open(file, true)}
-                aria-label={`Download ${file.name}`}
+                disabled={busy || !isMemberFileUrl(file.url)}
+                title="Open existing attachment in your browser"
+                onClick={() => {
+                  void window.desktop
+                    .openMemberFile(file.url)
+                    .catch(() => setError('This existing attachment could not be opened.'))
+                }}
               >
-                Download
+                View
               </button>
-            </div>
-          </li>
-        ))}
-        {member.files.map((file, index) => (
-          <li key={`legacy-${index}`}>
-            <div>
-              <strong>{file.name}</strong>
-              <small>Existing attachment</small>
-            </div>
-            <button
-              disabled={busy || !isMemberFileUrl(file.url)}
-              title="Open existing attachment in your browser"
-              onClick={() => {
-                void window.desktop
-                  .openMemberFile(file.url)
-                  .catch(() => setError('This existing attachment could not be opened.'))
-              }}
-            >
-              View
-            </button>
-          </li>
-        ))}
+            </li>
+          )
+        })}
       </ul>
       {!loading && !rows.length && !member.files.length && (
         <p className="muted">No files attached.</p>
       )}
-      {more && (
-        <button disabled={loading || busy} onClick={() => void load(false)}>
-          Load older files
-        </button>
-      )}
+      <ListPagination
+        page={pagination}
+        label="member files"
+        more={more}
+        loadMore={() => load(false)}
+        disabled={loading || busy}
+      />
     </section>
   )
 }

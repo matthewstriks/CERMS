@@ -1,3 +1,7 @@
+import { practiceService } from './practice-services'
+import { workspacePages } from './workspace-pages'
+import { listPageSize } from '../domain/pagination'
+import { instrumentOperations } from '../shared/diagnostics'
 import { productImageClient } from './firebase-product-images'
 import { readStaffPermissions } from './firebase-staff-permissions'
 import {
@@ -29,14 +33,26 @@ import {
   type CatalogRecord,
 } from '../domain/catalog'
 import { readVersionedDocument } from './firebase-versioned-document'
-export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
+function live_createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
   const { auth, db } = getFirebaseServices()
   let cursor: QueryDocumentSnapshot | undefined
-  async function session(write: boolean | 'delete' = false) {
+  const pages = workspacePages.get(reader)
+  let checking: Promise<void> | undefined
+  function session(write: boolean | 'delete' = false) {
+    if (write) return checkAccess(write)
+    // Concurrent category and product reads share only the in-flight check.
+    return (checking ??= checkAccess(false).finally(() => {
+      checking = undefined
+    }))
+  }
+  async function checkAccess(write: boolean | 'delete') {
     if (auth.currentUser?.uid !== reader.uid) throw new Error('Sign in again to manage products.')
-    const profile = await getDoc(doc(db, 'users', reader.uid))
-    const permissions = await readStaffPermissions(reader.uid, reader.club)
+    const [profile, permissions] = await Promise.all([
+      getDoc(doc(db, 'users', reader.uid)),
+      readStaffPermissions(reader.uid, reader.club),
+    ])
     if (
+      (pages && workspacePages.get(reader) !== pages) ||
       !profile.exists() ||
       profile.data().access !== reader.club ||
       !(write === 'delete'
@@ -53,6 +69,18 @@ export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
         'Business admin access is required for this system. Sign in again if your access changed.',
       )
   }
+  function readPage(kind: CatalogKind, after: QueryDocumentSnapshot | undefined, reuse: boolean) {
+    const load = () =>
+      getDocs(
+        query(
+          collection(db, 'system', reader.club, kind),
+          orderBy('name'),
+          ...(after ? [startAfter(after)] : []),
+          limit(listPageSize),
+        ),
+      )
+    return after || !pages ? load() : pages[kind].get(load, reuse)
+  }
   function read<T>(
     snapshot: QueryDocumentSnapshot,
     valid: (d: unknown) => boolean,
@@ -62,7 +90,7 @@ export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       throw new Error('A catalog record has an unsupported format. No records were changed.')
     return { id: snapshot.id, version, data: data as T }
   }
-  return {
+  return instrumentOperations('products', {
     ...productImageClient(reader),
     async removeProduct(id: string, priorVersion: number): Promise<void> {
       await session('delete')
@@ -88,26 +116,22 @@ export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       } catch {
         /* Confirm an uncertain deletion below. */
       }
+      pages?.products.clear()
       if (response?.ok || !(await readVersionedDocument(path))) return
       throw new Error(
         'Deletion was not confirmed. The product may have changed or deletion may not be permitted. Refresh and try again.',
       )
     },
-    async categories(): Promise<CatalogRecord<CatalogCategory>[]> {
+    async categories(
+      mode: 'fresh' | 'reuse' | 'preload' = 'fresh',
+    ): Promise<CatalogRecord<CatalogCategory>[]> {
       await session()
       const rows: CatalogRecord<CatalogCategory>[] = []
       let after: QueryDocumentSnapshot | undefined
       do {
-        const result = await getDocs(
-          query(
-            collection(db, 'system', reader.club, 'categories'),
-            orderBy('name'),
-            ...(after ? [startAfter(after)] : []),
-            limit(100),
-          ),
-        )
+        const result = await readPage('categories', after, mode !== 'fresh')
         rows.push(...result.docs.map((d) => read<CatalogCategory>(d, validCategory)))
-        if (result.size < 100) {
+        if (mode === 'preload' || result.size < listPageSize) {
           await session()
           return rows
         }
@@ -115,21 +139,14 @@ export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       } while (rows.length < 1000)
       throw new Error('This catalog exceeds 1,000 categories. Contact your administrator.')
     },
-    async products(reset = false) {
+    async products(reset = false, reuseFirstPage = false) {
       await session()
-      const result = await getDocs(
-        query(
-          collection(db, 'system', reader.club, 'products'),
-          orderBy('name'),
-          ...(!reset && cursor ? [startAfter(cursor)] : []),
-          limit(100),
-        ),
-      )
+      const result = await readPage('products', reset ? undefined : cursor, reuseFirstPage)
       await session()
       cursor = result.docs.at(-1)
       return {
         rows: result.docs.map((d) => read<CatalogProduct>(d, validProduct)),
-        more: result.size === 100,
+        more: result.size === listPageSize,
       }
     },
     async save(
@@ -172,6 +189,7 @@ export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
       } catch {
         /* Confirm an uncertain commit using the same ID/version. */
       }
+      pages?.[kind].clear()
       if (response?.ok) return version
       const saved = await getDoc(ref)
       if (saved.exists() && matches(saved.data())) return version
@@ -183,6 +201,15 @@ export function createCatalog(reader: Pick<MembershipReader, 'uid' | 'club'>) {
         'Save was not confirmed. Check your connection and catalog permissions, then retry with the same details.',
       )
     },
-  }
+  })
 }
 export type CatalogClient = ReturnType<typeof createCatalog>
+
+export function createCatalog(
+  ...args: Parameters<typeof live_createCatalog>
+): ReturnType<typeof live_createCatalog> {
+  const practice = practiceService('createCatalog', args)
+  return practice === undefined
+    ? live_createCatalog(...args)
+    : (practice as ReturnType<typeof live_createCatalog>)
+}

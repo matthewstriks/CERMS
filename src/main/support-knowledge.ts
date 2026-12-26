@@ -114,7 +114,14 @@ function score(entry: (typeof indexed)[number], query: string[]) {
   )
 }
 export const maxSupportArticleContext = 6000
-export function findSupportArticles(question: string, previousQuestion = ''): HelpArticle[] {
+export function findSupportArticles(
+  question: string,
+  previousQuestion = '',
+  contextBudget = maxSupportArticleContext,
+): HelpArticle[] {
+  const budget = Number.isFinite(contextBudget)
+    ? Math.max(0, Math.min(maxSupportArticleContext, contextBudget))
+    : maxSupportArticleContext
   const query = terms(question),
     previous = terms(previousQuestion)
   const ranked = indexed
@@ -130,7 +137,7 @@ export function findSupportArticles(question: string, previousQuestion = ''): He
   let length = 0
   for (const { article } of ranked) {
     const size = article.title.length + article.text.length + 2
-    if (length + size > maxSupportArticleContext) continue
+    if (length + size > budget) continue
     result.push(article)
     length += size
     if (result.length === 3) break

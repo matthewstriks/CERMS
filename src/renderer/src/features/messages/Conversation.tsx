@@ -1,3 +1,4 @@
+import ListPagination, { useListPage } from '../../components/ListPagination'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, Send } from 'lucide-react'
 import type { MessagingClient } from '../../../../data/firebase-messaging'
@@ -76,9 +77,26 @@ export default function Conversation({
   const connected = live.status === 'live' && chat.status === 'live' && !!current
   const unavailable = chat.status === 'error' || live.status === 'error'
   const ownRead = current?.readBy[uid]?.sequence ?? 0
+  const displayed = results
+    ? [
+        ...new Map(
+          [
+            ...results.rows,
+            ...live.rows.filter((m) =>
+              m.text.toLocaleLowerCase().includes(results.query.toLocaleLowerCase()),
+            ),
+          ].map((m) => [m.id, m]),
+        ).values(),
+      ].sort((a, b) => b.sequence - a.sequence)
+    : messages
+  const pagination = useListPage(
+    [...displayed].sort((a, b) => b.sequence - a.sequence),
+    `${id}:${results?.query ?? ''}`,
+  )
+  const visibleMessages = results ? pagination.rows : [...pagination.rows].reverse()
   useLayoutEffect(() => {
     const node = scroll.current
-    if (!node || results) return
+    if (!node || results || pagination.index !== 0) return
     if (prepend.current !== null) {
       node.scrollTop += node.scrollHeight - prepend.current
       prepend.current = null
@@ -86,21 +104,29 @@ export default function Conversation({
       node.scrollTop = node.scrollHeight
       setAtBottom(true)
     }
-  }, [messages, results])
+  }, [messages, results, pagination.index])
   useEffect(() => {
     const node = scroll.current
     if (!node) return
     const observer = new ResizeObserver(() => {
-      if (shouldScroll.current && !results) {
+      if (shouldScroll.current && !results && pagination.index === 0) {
         node.scrollTop = node.scrollHeight
         setAtBottom(true)
       }
     })
     observer.observe(node)
     return () => observer.disconnect()
-  }, [results, unavailable])
+  }, [results, unavailable, pagination.index])
   useEffect(() => {
-    if (!connected || !focused || !atBottom || results || !latest || ownRead >= latest.sequence)
+    if (
+      !connected ||
+      !focused ||
+      !atBottom ||
+      results ||
+      pagination.index !== 0 ||
+      !latest ||
+      ownRead >= latest.sequence
+    )
       return
     let active = true
     const timer = window.setTimeout(() => {
@@ -117,7 +143,18 @@ export default function Conversation({
       active = false
       window.clearTimeout(timer)
     }
-  }, [client, id, connected, focused, atBottom, results, latest?.id, ownRead, readRetry])
+  }, [
+    client,
+    id,
+    connected,
+    focused,
+    atBottom,
+    results,
+    latest?.id,
+    ownRead,
+    readRetry,
+    pagination.index,
+  ])
   async function send() {
     if (!text.trim() || saving.current || !connected) return
     saving.current = true
@@ -128,6 +165,7 @@ export default function Conversation({
       setText('')
       onDraftChange(id, '')
       setPending(false)
+      pagination.reset()
       shouldScroll.current = true
       if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
       setAtBottom(true)
@@ -162,6 +200,7 @@ export default function Conversation({
       setResults(null)
       return
     }
+    if (!olderPage) pagination.reset()
     const request = ++searching.current
     setLoading(true)
     setError('')
@@ -180,18 +219,6 @@ export default function Conversation({
       if (request === searching.current) setLoading(false)
     }
   }
-  const displayed = results
-    ? [
-        ...new Map(
-          [
-            ...results.rows,
-            ...live.rows.filter((m) =>
-              m.text.toLocaleLowerCase().includes(results.query.toLocaleLowerCase()),
-            ),
-          ].map((m) => [m.id, m]),
-        ).values(),
-      ].sort((a, b) => b.sequence - a.sequence)
-    : messages
   return (
     <section className="panel chat-conversation" aria-label="Conversation">
       <header className="chat-heading">
@@ -256,15 +283,13 @@ export default function Conversation({
               }
             }}
           >
-            {!results && (more ?? live.more) && (
-              <button
-                className="history-load"
-                disabled={loading || !connected}
-                onClick={() => void loadOlder()}
-              >
-                {loading ? 'Loading…' : 'Load older messages'}
-              </button>
-            )}
+            <ListPagination
+              page={pagination}
+              label={results ? 'message search' : 'messages'}
+              more={results ? results.next !== null : (more ?? live.more ?? false)}
+              loadMore={results ? () => find(true) : loadOlder}
+              disabled={loading || !connected}
+            />
             {results && (
               <div className="chat-notice">
                 <p>
@@ -273,11 +298,6 @@ export default function Conversation({
                     ? ' · more history is available'
                     : ' · all history searched'}
                 </p>
-                {results.next !== null && (
-                  <button disabled={loading} onClick={() => void find(true)}>
-                    {loading ? 'Searching…' : 'Search older history'}
-                  </button>
-                )}
               </div>
             )}
             {!displayed.length && (
@@ -289,14 +309,14 @@ export default function Conversation({
                   : 'Loading conversation…'}
               </p>
             )}
-            {displayed.map((m, i) => {
+            {visibleMessages.map((m, i) => {
               const readers = current ? messageReaders(current, m) : [],
                 own = m.senderUid === uid
               const date = m.sentAt === null ? '' : new Date(m.sentAt).toLocaleDateString()
               const previousDate =
-                displayed[i - 1]?.sentAt == null
+                visibleMessages[i - 1]?.sentAt == null
                   ? ''
-                  : new Date(displayed[i - 1]!.sentAt!).toLocaleDateString()
+                  : new Date(visibleMessages[i - 1]!.sentAt!).toLocaleDateString()
               return (
                 <div key={m.id} className="chat-message-wrap">
                   {date !== previousDate && <div className="chat-date">{date}</div>}
@@ -344,6 +364,7 @@ export default function Conversation({
             <button
               className="jump-latest"
               onClick={() => {
+                pagination.reset()
                 shouldScroll.current = true
                 if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
                 setAtBottom(true)

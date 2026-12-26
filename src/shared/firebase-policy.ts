@@ -12,6 +12,7 @@ import { aiConversationEndpoint, isAiConversationRequest } from './ai-conversati
 import { notificationSoundEndpoint, isNotificationSoundRequest } from './notification-sound-policy'
 import { installationEndpoint, isInstallationRequest } from './installation-policy'
 import { isMessagingRequest, staffMessagingEndpoint } from './messaging-policy'
+import { announcementEndpoint, isAnnouncementRequest } from './announcements'
 import { isMemberNotesRequest, memberNotesEndpoint } from './member-notes-policy'
 import { themeEndpoint, isThemeRequest } from './theme-policy'
 import { posEndpoints, isPosRequest } from './pos-policy'
@@ -48,6 +49,8 @@ export const firebaseBucket = 'cerms-7af24.appspot.com'
 export function allowFirebaseRequest(rawUrl: string, method: string, body?: string): boolean {
   try {
     const url = new URL(rawUrl)
+    if (url.href === announcementEndpoint)
+      return method === 'OPTIONS' || (method === 'POST' && isAnnouncementRequest(body))
     if (url.href === memberFilesEndpoint)
       return method === 'OPTIONS' || (method === 'POST' && isMemberFilesRequest(body))
     if (url.href === discountEndpoint)
